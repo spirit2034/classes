@@ -85,11 +85,16 @@ public class TwoWorlds {
     static boolean aiming;
     static boolean cancelled;
     private static void hud(RenderGuiLayerEvent.Pre event) {
-        if (!event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.PLAYER_HEALTH)) return;
         Minecraft mc = Minecraft.getInstance();
-        var p = mc.player;
-        if (p == null || mc.getCameraEntity()!=p || !Forms.dark(p) || mc.gameMode==null || !mc.gameMode.canHurtPlayer()) return;
-        event.setCanceled(true);
+        if(mc.gameMode==null)return;
+        // Creative omits the entire player health layer. Keep its hotbar intact.
+        boolean creative=mc.gameMode.getPlayerMode()==net.minecraft.world.level.GameType.CREATIVE;
+        var layer=creative?net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR:
+            net.neoforged.neoforge.client.gui.VanillaGuiLayers.PLAYER_HEALTH;
+        if(!event.getName().equals(layer))return;
+        var p=mc.player;
+        if(p==null || p.isSpectator() || mc.getCameraEntity()!=p || !Forms.dark(p))return;
+        if(!creative)event.setCanceled(true);
         var g = event.getGuiGraphics();
         int x = g.guiWidth()/2-91, y = g.guiHeight()-mc.gui.leftHeight;
         int hp = (int)Math.ceil(p.getHealth()), max = (int)Math.ceil(p.getMaxHealth());

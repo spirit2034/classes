@@ -9,5 +9,6 @@
   "key.twoworlds.throw": "Susie Idea",
   "key.twoworlds.dodge": "Dodge",
   "key.twoworlds.help": "Show shortcuts",
-  "twoworlds.consent": "The other player must crouch to accept"
+  "twoworlds.consent": "The other player must crouch to accept",
+  "twoworlds.light_hint": "Kris • Press %s for Dark World form and HUD"
 }

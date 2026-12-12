@@ -53,7 +53,10 @@ public class Forms {
                     if(Skills.active(user,"busy") || user.getPersistentData().getInt(TIMER)>0)return 0;
                     if(dark(user) && mode.equals("off"))switchForm(user);
                     user.getAttribute(ENABLED).setBaseValue(mode.equals("off")?0:1);
-                    user.displayClientMessage(net.minecraft.network.chat.Component.literal("Two Worlds • "+mode),true);
+                    if(enabled(user) && !dark(user))
+                        user.displayClientMessage(net.minecraft.network.chat.Component.translatable("twoworlds.light_hint",
+                            net.minecraft.network.chat.Component.keybind("key.twoworlds.shift")),true);
+                    else user.displayClientMessage(net.minecraft.network.chat.Component.literal("Two Worlds • "+mode),true);
                     return 1;
                 }));
             }

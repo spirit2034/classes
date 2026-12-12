@@ -9,5 +9,6 @@
   "key.twoworlds.throw": "Бросок",
   "key.twoworlds.dodge": "Уклонение",
   "key.twoworlds.help": "Показать подсказки",
-  "twoworlds.consent": "Для броска второй игрок должен присесть"
+  "twoworlds.consent": "Для броска второй игрок должен присесть",
+  "twoworlds.light_hint": "Крис • Нажми %s для тёмной формы и HUD"
 }
