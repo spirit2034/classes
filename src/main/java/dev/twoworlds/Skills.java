@@ -68,6 +68,7 @@ enum Skills {
            active(p,name()) || p.getPersistentData().getInt("twoworlds_transition")>0) return;
         var tp=p.getAttribute(Forms.TP);
         if(tp.getBaseValue()<cost){
+            Cues.personal(p,Cues.UNAVAILABLE,.32f);
             timer(p,"busy",6);
             p.displayClientMessage(Component.literal("TP  "+(int)tp.getBaseValue()+" / "+cost),true);
             return;
@@ -135,6 +136,7 @@ enum Skills {
         p.getPersistentData().putUUID("twoworlds.target",ally.getUUID());
     }
     static void resolve(ServerPlayer p, Motion clip, int tick){
+        if(clip==Motion.BUSTER && tick==13) Cues.at(p,Cues.SWING,.75f);
         if(!((clip==Motion.SLASH && (tick==6||tick==17)) || (clip==Motion.BUSTER && tick==16) ||
             (clip==Motion.THROW && tick==12) || (clip==Motion.HEAL && tick==19)))return;
         var data=p.getPersistentData();
@@ -168,8 +170,9 @@ enum Skills {
             var center=target.getBoundingBox().getCenter();
             var eye=p.getEyePosition();
             var side=center.subtract(eye).cross(new Vec3(0,1,0)).normalize();
-            target.hurt(p.damageSources().playerAttack(p),slash?7:24);
-            Motion.sound(p,net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP,.65f,tick==6?1.3f:.9f);
+            boolean landed=target.hurt(p.damageSources().playerAttack(p),slash?7:24);
+            if(slash) Motion.sound(p,net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP,.65f,tick==6?1.3f:.9f);
+            else if(landed) Cues.at(target,Cues.HIT,.85f);
             for(int i=-8;i<=8;i++){
                 var point=slash?center.add(side.scale(i*.08)).add(0,(tick==6?1:-1)*i*.08,0):
                     eye.add(side).lerp(center,(i+8)/16d);

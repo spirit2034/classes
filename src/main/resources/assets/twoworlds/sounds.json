@@ -1,0 +1,27 @@
+{
+  "rudebuster_swing": {
+    "sounds": [
+      "twoworlds:rudebuster_swing"
+    ]
+  },
+  "rudebuster_hit": {
+    "sounds": [
+      "twoworlds:rudebuster_hit"
+    ]
+  },
+  "graze": {
+    "sounds": [
+      "twoworlds:graze"
+    ]
+  },
+  "cantselect": {
+    "sounds": [
+      "twoworlds:cantselect"
+    ]
+  },
+  "criticalswing": {
+    "sounds": [
+      "twoworlds:criticalswing"
+    ]
+  }
+}

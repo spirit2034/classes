@@ -41,6 +41,7 @@ public class Forms {
     public Forms(IEventBus bus) {
         REG.register(bus);
         Skills.register(bus);
+        Cues.register(bus);
         bus.addListener((EntityAttributeModificationEvent e)->{
             e.add(EntityType.PLAYER,TARGET);
             e.add(EntityType.PLAYER,ENABLED);
@@ -116,7 +117,7 @@ public class Forms {
                 String key="twoworlds.graze."+p.getUUID();
                 if(shot.getPersistentData().getBoolean(key))continue;
                 shot.getPersistentData().putBoolean(key,true);
-                gain(p,2);Skills.timer(p,"graze",8);break;
+                Cues.personal(p,Cues.GRAZE,.75f);gain(p,2);Skills.timer(p,"graze",8);break;
             }
         }
         if (p.tickCount%20==0 && dark(p) && !p.isSpectator() &&
@@ -152,7 +153,7 @@ public class Forms {
         if(count==3){
             e.setNewDamage(e.getNewDamage()*1.25f);
             count=0;
-            Motion.sound(p,net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_CRIT,.55f,1.15f);
+            Cues.at(p,Cues.CRITICAL,.65f);
         }
         data.putInt("twoworlds.hits",count);
         Skills.timer(p,"chain",32);
