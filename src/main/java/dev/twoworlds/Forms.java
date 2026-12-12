@@ -39,6 +39,8 @@ public class Forms {
     }
 
     public Forms(IEventBus bus) {
+        Growth.register(bus);
+        Buster.register(bus);
         REG.register(bus);
         Skills.register(bus);
         Cues.register(bus);
@@ -81,10 +83,11 @@ public class Forms {
         NeoForge.EVENT_BUS.addListener(Motion::death);
         bus.addListener((EntityAttributeModificationEvent e)->e.add(EntityType.PLAYER,CLIP));
         bus.addListener((EntityAttributeModificationEvent e) -> e.add(EntityType.PLAYER,TP));
-        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("3").playToServer(
+        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("4").playToServer(
             Shift.TYPE, StreamCodec.unit(new Shift()), (msg,ctx) -> {
                 var p = ctx.player();
                 if (p instanceof ServerPlayer sp && enabled(p) && p.isAlive() && !p.isSpectator() && !Skills.active(sp,"busy") && p.getPersistentData().getInt(TIMER)==0){
+                    Growth.start(sp,"shift",20);
                     Motion.begin(sp,Motion.SHIFT);
                     p.getPersistentData().putInt(TIMER,20); }
             }));
@@ -117,7 +120,7 @@ public class Forms {
                 String key="twoworlds.graze."+p.getUUID();
                 if(shot.getPersistentData().getBoolean(key))continue;
                 shot.getPersistentData().putBoolean(key,true);
-                Cues.personal(p,Cues.GRAZE,.75f);gain(p,2);Skills.timer(p,"graze",8);break;
+                Cues.personal(p,Cues.GRAZE,.75f);gain(p,2+Growth.Perk.FOCUS.rank(p));Skills.timer(p,"graze",8);break;
             }
         }
         if (p.tickCount%20==0 && dark(p) && !p.isSpectator() &&
@@ -140,6 +143,8 @@ public class Forms {
         }
     }
     private static void damage(LivingDamageEvent.Post e) {
+        if(e.getEntity() instanceof ServerPlayer hurt && Forms.enabled(hurt) && e.getNewDamage()>0)
+            Cues.at(hurt,Cues.HURT1,.47f);
         if (e.getSource().getEntity() instanceof ServerPlayer p && p!=e.getEntity() && e.getNewDamage()>0)
             gain(p,Math.min(10,(int)Math.ceil(e.getNewDamage())));
     }

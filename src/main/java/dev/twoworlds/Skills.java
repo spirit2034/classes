@@ -26,7 +26,7 @@ enum Skills {
         public Type<Cast> type(){return TYPE;}
     }
     static void register(IEventBus bus){
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("3").playToServer(Cast.TYPE,
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("4").playToServer(Cast.TYPE,
             net.minecraft.network.codec.StreamCodec.composite(ByteBufCodecs.VAR_INT,Cast::id,ByteBufCodecs.VAR_INT,Cast::targetId,Cast::new),(m,c)->{
                 if(m.id>=0 && m.id<values().length && c.player() instanceof ServerPlayer p) values()[m.id].cast(p,m.targetId);
             }));
@@ -61,7 +61,7 @@ enum Skills {
                 tp.setBaseValue(Math.min(100,tp.getBaseValue()+8));
                 timer(p,"reward",10);
             }
-        } else if(active(p,"guard")) e.setAmount(e.getAmount()*.5f);
+        } else if(active(p,"guard")) e.setAmount(e.getAmount()*(.5f-.05f*Growth.Perk.GUARD.rank(p)));
     }
     private void cast(ServerPlayer p,int targetId){
         if(!p.isAlive() || p.isSpectator() || !Forms.dark(p) || active(p,"busy") ||
@@ -84,12 +84,11 @@ enum Skills {
         switch(this){
             case CHECK -> {
                 if(target==null)return;
-                p.displayClientMessage(target.getDisplayName().copy().append("  HP "+(int)Math.ceil(target.getHealth())+
-                    "/"+(int)target.getMaxHealth()+"  DEF "+target.getArmorValue()),true);
+                p.getAttribute(Forms.TARGET).setBaseValue(target.getId());
             }
             case DEFEND -> {
                 timer(p,"guard",30);
-                p.displayClientMessage(Component.literal("DEFEND   +16 TP"),true);
+
             }
             case DODGE -> {
                 if(!p.onGround() || p.isPassenger())return;
@@ -127,7 +126,7 @@ enum Skills {
             }
         }
         tp.setBaseValue(Math.clamp(tp.getBaseValue()-cost,0,100));
-        timer(p,name(),cooldown);
+        Growth.start(p,name(),cooldown-(this==DODGE?3*Growth.Perk.STEP.rank(p):0));
         Motion motion=Motion.valueOf(name());
         Motion.begin(p,motion);
         timer(p,"busy",motion.length);
@@ -136,14 +135,23 @@ enum Skills {
         p.getPersistentData().putUUID("twoworlds.target",ally.getUUID());
     }
     static void resolve(ServerPlayer p, Motion clip, int tick){
-        if(clip==Motion.BUSTER && tick==13) Cues.at(p,Cues.SWING,.75f);
-        if(!((clip==Motion.SLASH && (tick==6||tick==17)) || (clip==Motion.BUSTER && tick==16) ||
+        if(clip==Motion.SLASH && (tick==3 || tick==14))Cues.at(p,Cues.SLASH,.77f);
+        if(clip==Motion.HEAL && tick==6)Cues.at(p,Cues.SPELLCAST,.64f);
+        if(clip==Motion.BUSTER && tick==17) Cues.at(p,Cues.SWING,.75f);
+        if(!((clip==Motion.SLASH && (tick==6||tick==17)) || (clip==Motion.BUSTER && tick==20) ||
             (clip==Motion.THROW && tick==12) || (clip==Motion.HEAL && tick==19)))return;
         var data=p.getPersistentData();
         if(!data.hasUUID("twoworlds.target"))return;
         var level=p.serverLevel();
-        if(!(level.getEntity(data.getUUID("twoworlds.target")) instanceof LivingEntity target) ||
-            !target.isAlive() || target.isSpectator() || !p.hasLineOfSight(target))return;
+        var entity=level.getEntity(data.getUUID("twoworlds.target"));
+        if(clip==Motion.HEAL){
+            var ally=entity instanceof ServerPlayer other && other.isAlive() && !other.isSpectator() &&
+                other.distanceTo(p)<=9 && p.isAlliedTo(other) && p.hasLineOfSight(other)?other:p;
+            ally.heal(30+5*Growth.Perk.PRAYER.rank(p));
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,ally.getX(),ally.getY()+1,ally.getZ(),14,.4,.6,.4,.01);
+            return;
+        }
+        if(!(entity instanceof LivingEntity target) || !target.isAlive() || target.isSpectator() || !p.hasLineOfSight(target))return;
         if(clip==Motion.THROW){
             if(!(target instanceof ServerPlayer ally) || ally.distanceTo(p)>4 || !ally.onGround() ||
                 ally.isPassenger() || (ally!=p && !ally.isShiftKeyDown())){
@@ -157,27 +165,20 @@ enum Skills {
             ally.fallDistance=0;
             timer(ally,"landing",100);
             timer(ally,"launch",3);
-            Motion.sound(p,net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP,.65f,.85f);
-        }else if(clip==Motion.HEAL){
-            if(target.distanceTo(p)>9 || (p!=target && !p.isAlliedTo(target)))return;
-            target.heal(30);
-            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,target.getX(),target.getY()+1,target.getZ(),14,.4,.6,.4,.01);
-            Motion.sound(p,net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,1,1.3f);
+            Cues.at(ally,Cues.JUMP,.65f);
         }else{
-            boolean slash=clip==Motion.SLASH;
-            if(target.distanceTo(p)>(slash?5.5:19) || p.isAlliedTo(target) ||
-                target instanceof net.minecraft.world.entity.player.Player)return;
+            if(p.isAlliedTo(target) || target instanceof net.minecraft.world.entity.player.Player)return;
+            if(clip==Motion.BUSTER){
+                if(target.distanceTo(p)<=19)Buster.fire(p,target);
+                return;
+            }
+            if(target.distanceTo(p)>5.5)return;
             var center=target.getBoundingBox().getCenter();
-            var eye=p.getEyePosition();
-            var side=center.subtract(eye).cross(new Vec3(0,1,0)).normalize();
-            boolean landed=target.hurt(p.damageSources().playerAttack(p),slash?7:24);
-            if(slash) Motion.sound(p,net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP,.65f,tick==6?1.3f:.9f);
-            else if(landed) Cues.at(target,Cues.HIT,.85f);
+            var side=center.subtract(p.getEyePosition()).cross(new Vec3(0,1,0)).normalize();
+            target.hurt(p.damageSources().playerAttack(p),7);
             for(int i=-8;i<=8;i++){
-                var point=slash?center.add(side.scale(i*.08)).add(0,(tick==6?1:-1)*i*.08,0):
-                    eye.add(side).lerp(center,(i+8)/16d);
-                if(slash)level.sendParticles(ParticleTypes.END_ROD,point.x,point.y,point.z,1,0,0,0,0);
-                else level.sendParticles(ParticleTypes.WITCH,point.x,point.y,point.z,2,.07,.07,.07,.01);
+                var point=center.add(side.scale(i*.08)).add(0,(tick==6?1:-1)*i*.08,0);
+                level.sendParticles(ParticleTypes.END_ROD,point.x,point.y,point.z,1,0,0,0,0);
             }
         }
     }

@@ -23,5 +23,55 @@
     "sounds": [
       "twoworlds:criticalswing"
     ]
+  },
+  "break1": {
+    "sounds": [
+      "twoworlds:break1"
+    ]
+  },
+  "break2": {
+    "sounds": [
+      "twoworlds:break2"
+    ]
+  },
+  "break2_reverse": {
+    "sounds": [
+      "twoworlds:break2_reverse"
+    ]
+  },
+  "break1_reverse": {
+    "sounds": [
+      "twoworlds:break1_reverse"
+    ]
+  },
+  "spellcast": {
+    "sounds": [
+      "twoworlds:spellcast"
+    ]
+  },
+  "hurt1": {
+    "sounds": [
+      "twoworlds:hurt1"
+    ]
+  },
+  "jump": {
+    "sounds": [
+      "twoworlds:jump"
+    ]
+  },
+  "swing": {
+    "sounds": [
+      "twoworlds:swing"
+    ]
+  },
+  "wing": {
+    "sounds": [
+      "twoworlds:wing"
+    ]
+  },
+  "b": {
+    "sounds": [
+      "twoworlds:b"
+    ]
   }
 }

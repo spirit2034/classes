@@ -91,13 +91,16 @@ final class Stage {
                 m.rightArm.xRot=m.leftArm.xRot=-1.1f*w-1.62f*lift+.31f*crouch;
                 m.rightArm.zRot=.26f*w;m.leftArm.zRot=-.26f*w;
             }else{
-                float lift=ease(t,3,13), strike=ease(t,13,19),release=ease(t,20,32);
+                float lift=ease(t,3,14), strike=ease(t,16,21),release=ease(t,25,40);
                 m.rightArm.xRot=-.55f*w-2.37f*lift+2.14f*strike+.23f*release;
                 m.rightArm.zRot=.29f*w;m.rightArm.yRot=-.81f*strike*(1-release);
                 m.leftArm.xRot=-.8f*lift+.8f*strike;
                 m.body.yRot=.44f*lift-.94f*strike+.5f*release;
                 m.rightLeg.xRot=.39f*w;m.leftLeg.xRot=-.39f*w;
-                drop=.13f*envelope(t-12,16,6,9);
+                drop=.17f*envelope(t-15,22,6,14);
+                m.head.xRot=-.24f*lift+.55f*strike-.31f*release;
+                stack.translate(0,0,.12f*lift-.45f*strike+.33f*release);
+                stack.mulPose(Axis.YP.rotationDegrees(-23*lift+56*strike-33*release));
             }
             layers(m);
             float size=soul?.9375f:heal?.86f:1.06f;

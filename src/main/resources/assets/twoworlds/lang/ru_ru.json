@@ -10,5 +10,21 @@
   "key.twoworlds.dodge": "Уклонение",
   "key.twoworlds.help": "Показать подсказки",
   "twoworlds.consent": "Для броска второй игрок должен присесть",
-  "twoworlds.light_hint": "Крис • Нажми %s для тёмной формы и HUD"
+  "twoworlds.light_hint": "Крис • Нажми %s для тёмной формы и HUD",
+  "key.twoworlds.tree": "Развитие Криса",
+  "twoworlds.perk.0": "Клинок   +5% урона мечом",
+  "twoworlds.perk.1": "Стойка   +5% защиты DEFEND",
+  "twoworlds.perk.2": "Молитва   +5 HP к лечению",
+  "twoworlds.perk.3": "Фокус   +1 TP за близкий пролёт",
+  "twoworlds.perk.4": "Шаг   −0,15 с к КД уклонения",
+  "twoworlds.buy": "Enter или клик  •  Улучшить за 1 SP",
+  "twoworlds.earn": "Побеждай врагов  •  +1 SP за уровень",
+  "twoworlds.max": "Максимальный ранг",
+  "twoworlds.soul": "Решимость",
+  "twoworlds.ready": "Готово",
+  "twoworlds.line.guard": "Крис держит оборону.  +16 TP",
+  "twoworlds.line.heal": "Ральзей произносит молитву.",
+  "twoworlds.line.throw": "У Сьюзи есть идея!",
+  "twoworlds.line.buster": "Сьюзи использует Rude Buster!",
+  "twoworlds.line.slash": "Крис наносит двойной удар!"
 }

@@ -37,7 +37,17 @@ public final class Choreo {
                     pose.mulPose(Axis.XP.rotationDegrees(-18*w));
                 }else pose.translate(0,-.26*w,0);
             }
-            case DEFEND,PARRY,SHIFT -> {
+            case DEFEND -> {
+                float raise=envelope(t,30,5,6);
+                float brace=envelope(t-3,9,2,7);
+                // Rotate around the hand, not the camera.
+                pose.translate(side*(.56-(main?.24:.10)*raise),-.52+(main?.16:.18)*raise-.05*brace,-.72-.08*raise+.05*brace);
+                pose.mulPose(Axis.ZP.rotationDegrees(side*(main?56:8)*raise));
+                pose.mulPose(Axis.YP.rotationDegrees(side*(main?-15:24)*raise));
+                pose.mulPose(Axis.XP.rotationDegrees(-9*raise+6*brace));
+                pose.translate(-side*.56,.52,.72);
+            }
+            case PARRY,SHIFT -> {
                 pose.translate(-side*.2*w,.14*w,-.08*w);
                 pose.mulPose(Axis.ZP.rotationDegrees(side*18*w));
             }
@@ -58,7 +68,25 @@ public final class Choreo {
         var arm=p.getMainArm()==HumanoidArm.RIGHT?m.rightArm:m.leftArm;
         int side=arm==m.rightArm?1:-1;
         switch(clip){
-            case SHIFT,DEFEND,PARRY -> {
+            case DEFEND -> {
+                var shield=side==1?m.leftArm:m.rightArm;
+                float hold=envelope(t,30,5,6);
+                float brace=envelope(t-3,10,2,8);
+                float lean=.2f*hold+.1f*brace;
+                m.head.xRot+=lean*.73f;
+                m.body.xRot+=lean;
+                m.body.yRot+=side*.38f*hold;
+                m.head.y+=1.6f*hold;m.body.y+=1.6f*hold;
+                shield.y+=1.6f*hold;arm.y+=1.6f*hold;
+                shield.xRot+=(-1.48f-shield.xRot)*hold+.1f*brace;
+                shield.yRot=shield.yRot*(1-hold)+.43f*side*hold;
+                arm.xRot+=(-1.13f-arm.xRot)*hold;
+                arm.yRot+=(-side*.85f-arm.yRot)*hold;
+                arm.zRot+=side*.39f*hold;
+                m.leftLeg.xRot-=side*.48f*hold;
+                m.rightLeg.xRot+=side*.48f*hold;
+            }
+            case SHIFT,PARRY -> {
                 m.head.xRot+=.24f*w;
                 m.rightArm.xRot+=(-1.32f-m.rightArm.xRot)*w;
                 m.leftArm.xRot+=(-1.32f-m.leftArm.xRot)*w;

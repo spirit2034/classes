@@ -10,5 +10,21 @@
   "key.twoworlds.dodge": "Dodge",
   "key.twoworlds.help": "Show shortcuts",
   "twoworlds.consent": "The other player must crouch to accept",
-  "twoworlds.light_hint": "Kris • Press %s for Dark World form and HUD"
+  "twoworlds.light_hint": "Kris • Press %s for Dark World form and HUD",
+  "key.twoworlds.tree": "Kris progression",
+  "twoworlds.perk.0": "Edge   +5% sword damage",
+  "twoworlds.perk.1": "Guard   +5% DEFEND reduction",
+  "twoworlds.perk.2": "Prayer   +5 HP per heal",
+  "twoworlds.perk.3": "Focus   +1 TP per graze",
+  "twoworlds.perk.4": "Step   −0.15s dodge cooldown",
+  "twoworlds.buy": "Enter or click  •  Spend 1 SP",
+  "twoworlds.earn": "Defeat enemies  •  +1 SP per level",
+  "twoworlds.max": "Maximum rank",
+  "twoworlds.soul": "Determination",
+  "twoworlds.ready": "Ready",
+  "twoworlds.line.guard": "Kris braces for the hit.  +16 TP",
+  "twoworlds.line.heal": "Ralsei casts Heal Prayer.",
+  "twoworlds.line.throw": "Susie has an idea!",
+  "twoworlds.line.buster": "Susie casts Rude Buster!",
+  "twoworlds.line.slash": "Kris strikes twice!"
 }

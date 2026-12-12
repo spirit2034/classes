@@ -19,6 +19,16 @@ final class Cues {
     static final Supplier<SoundEvent> CRITICAL = add("criticalswing");
     static final Supplier<SoundEvent> UNAVAILABLE = add("cantselect");
 
+    static final Supplier<SoundEvent> BREAK1 = add("break1");
+    static final Supplier<SoundEvent> BREAK2 = add("break2");
+    static final Supplier<SoundEvent> BREAK2_REVERSE = add("break2_reverse");
+    static final Supplier<SoundEvent> BREAK1_REVERSE = add("break1_reverse");
+    static final Supplier<SoundEvent> SPELLCAST = add("spellcast");
+    static final Supplier<SoundEvent> HURT1 = add("hurt1");
+    static final Supplier<SoundEvent> JUMP = add("jump");
+    static final Supplier<SoundEvent> SLASH = add("swing");
+    static final Supplier<SoundEvent> WING = add("wing");
+    static final Supplier<SoundEvent> B = add("b");
     private static Supplier<SoundEvent> add(String name) {
         return EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(
             ResourceLocation.fromNamespaceAndPath("twoworlds",name)));
