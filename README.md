@@ -1,4 +1,6 @@
 # Two Worlds 1.3.0 • Крис
+
+[Скачать мод для NeoForge 1.21.1](https://raw.githubusercontent.com/spirit2034/classes/v1.3.0/downloads/twoworlds-1.3.0.jar) · [Видео игрового процесса](https://github.com/spirit2034/classes/raw/refs/tags/v1.3.0/downloads/Gameplay.mp4)
 Minecraft Java 1.21.1 • NeoForge 21.1.268 • Java 21
 
 Положите twoworlds-1.3.0.jar в mods, убрав старую версию мода. Для игры по сети нужна эта же версия на сервере и всех клиентах. Других библиотек не требуется. Для сборки из исходников запустите ./gradlew build или gradlew.bat build. JAR появится в build/libs.
