@@ -68,7 +68,7 @@ final class BloomView {
         String one=a==0?"↑ ×"+(2-(int)val(p,JUMPS)):label(p,1,a),two=label(p,2,a+1);
         if(a==0&&val(p,GUN)>0)two=two.replace("Прицел","Выстрел");
         String air=label(p,3,10)+"   "+label(p,4,11);
-        if(age(p,FLY)<200)air=label(p,3,10)+"   ✦ "+clock(200-age(p,FLY));
+        if(age(p,FLY)<span(p))air=label(p,3,10)+"   ✦ "+clock(span(p)-age(p,FLY));
         if(age(p,RUN)<70)air="San Francisco  "+clock(70-age(p,RUN));
         int w=Math.max(132,Math.max(f.width(row),Math.max(f.width(top),o?f.width(one+"   "+two):0))+14);
         w=Math.max(w,f.width(air)+14);

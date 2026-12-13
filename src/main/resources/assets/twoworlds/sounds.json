@@ -225,5 +225,25 @@
     "sounds": [
       "twoworlds:bloom_sanfran"
     ]
+  },
+  "bloom_jaorange": {
+    "sounds": [
+      "twoworlds:bloom_jaorange"
+    ]
+  },
+  "bloom_jaorange_alt": {
+    "sounds": [
+      "twoworlds:bloom_jaorange_alt"
+    ]
+  },
+  "bloom_shot": {
+    "sounds": [
+      "twoworlds:bloom_shot"
+    ]
+  },
+  "bloom_bye": {
+    "sounds": [
+      "twoworlds:bloom_bye"
+    ]
   }
 }

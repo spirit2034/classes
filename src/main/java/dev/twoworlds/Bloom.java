@@ -19,7 +19,7 @@ final class Bloom {
     static Holder<Attribute> field(String key){return Growth.stat("flower_"+key,1L<<52);}
     static final Holder<Attribute> ENABLE=field("class"),PAIR=field("pair"),START=field("start"),
         MOVE=field("move"),OMEGA=field("omega"),METER=field("pollen"),GUN=field("sight"),
-        RUN=field("run"),FLY=field("fly"),JUMPS=field("jumps"),DASH=field("dash");
+        RUN=field("run"),FLY=field("fly"),SPAN=field("span"),JUMPS=field("jumps"),DASH=field("dash");
     static final List<Holder<Attribute>> clocks=java.util.stream.IntStream.range(0,12).mapToObj(i->field("cd"+i)).toList();
     static final int[] colors={0x589bff,0xffd449,0x50f9ef,0xcd74ff,0xff722d,0x82ee60,0x397dff,0xffb344,0xfff6a3,0xffffff};
     static final int[] costs={5,12,5,300,55,200,30,20,3600,10,160,360};
@@ -44,7 +44,12 @@ final class Bloom {
             if(e.getEntity() instanceof ServerPlayer p&&on(p)&&safe(p))e.setDamageMultiplier(0);
         });
     }
-    static boolean safe(Player p){return age(p,DASH)<22||age(p,OMEGA)<85||age(p,RUN)<71||age(p,FLY)<201;}
+    static int span(Player p){return val(p,SPAN)==400?400:200;}
+    static void boost(ServerPlayer p,boolean enabled){
+        Party.adjust(p,net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED,"omega_sprint",enabled?.105:0);
+        Party.adjust(p,net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH,"omega_jump",enabled?.24:0);
+    }
+    static boolean safe(Player p){return age(p,DASH)<22||age(p,OMEGA)<85||age(p,RUN)<71||age(p,FLY)<span(p)+1;}
     static void flight(ServerPlayer p,boolean yes){
         Party.adjust(p,NeoForgeMod.CREATIVE_FLIGHT,"flower_wings",yes?1:0);
         if(yes&&!p.getAbilities().flying){p.getAbilities().flying=true;p.onUpdateAbilities();}
@@ -52,7 +57,7 @@ final class Bloom {
     }
     static void reset(ServerPlayer p){
         for(var a:List.of(START,OMEGA,GUN,PAIR,RUN,FLY,JUMPS,DASH))set(p,a,0);
-        flight(p,false);p.getPersistentData().remove(LAST);
+        boost(p,false);flight(p,false);p.getPersistentData().remove(LAST);
     }
     static void choose(ServerPlayer p,boolean yes){
         if(on(p)==yes)return;
@@ -73,7 +78,7 @@ final class Bloom {
         int i=switch(key){case 0->6;case 1->7;case 2->8;case 3->9;case 6->10;case 7->11;case 8->0;default->pair*2+key-4;};
         if(left(p,i)>0||((i<6||i==9)&&!active(p))||(i==8&&(omega(p)||val(p,METER)<100)))return;
         if(i==0&&(key!=8||pair!=0||p.onGround()||p.getAbilities().flying||p.isInWater()||val(p,JUMPS)>=2))return;
-        if((i==10&&age(p,FLY)<200)||(i==11&&age(p,RUN)<70))return;
+        if((i==10&&age(p,FLY)<span(p))||(i==11&&age(p,RUN)<70))return;
         if(i==3&&!Petal.seal(p)){
             p.displayClientMessage(net.minecraft.network.chat.Component.literal("Сет  ·  Наведи на землю"),true);return;
         }
@@ -89,17 +94,22 @@ final class Bloom {
                 if(val(p,GUN)==0){set(p,GUN,n);set(p,clocks.get(i),n+6);}
                 else fire(p);
             }
-            case 2->Petal.spawn(p,2,p.getEyePosition().add(0,-.12,0),p.getLookAngle().scale(1.45));
-            case 4->Petal.orange(p);
+            case 2->{
+                Vec3 hand=Petal.flank(p,2,p.position()).add(0,1.02+.1*Math.sin(p.tickCount*.13+2),0);
+                Vec3 source=clip(p,p.getEyePosition(),hand);
+                Vec3 target=aim(p,p.getEyePosition(),p.getLookAngle()).pos();
+                Petal.spawn(p,2,source,target.subtract(source).normalize().scale(1.45));
+            }
+            case 4->{Petal.orange(p);Cues.at(p,p.getRandom().nextBoolean()?Cues.ORANGE:Cues.ORANGE_ALT,.82f);}
             case 5->Petal.spawn(p,5,p.position().add(0,3.2,0),Vec3.ZERO);
             case 6->{set(p,DASH,n);push(p,Vec3.ZERO);Cues.at(p,Cues.BLOOM.get(p.getRandom().nextInt(4)),.65f);}
             case 7->{push(p,p.getLookAngle().scale(1.15).add(0,.13,0));charge(p,8);}
             case 8->{set(p,OMEGA,n);set(p,PAIR,0);set(p,METER,0);set(p,RUN,0);push(p,Vec3.ZERO);}
             case 9->{set(p,PAIR,(pair+1)%3);set(p,GUN,0);}
-            case 10->{set(p,RUN,n);push(p,new Vec3(0,.14,0));charge(p,15);Cues.at(p,Cues.SAN,.65f);}
-            case 11->{set(p,FLY,n);flight(p,true);push(p,new Vec3(0,.35,0));}
+            case 10->{set(p,RUN,n);push(p,new Vec3(0,.14,0));charge(p,15);p.level().playSound(null,p,Cues.SAN.get(),net.minecraft.sounds.SoundSource.PLAYERS,.85f,1f);}
+            case 11->{set(p,SPAN,active(p)?400:200);set(p,clocks.get(i),n+span(p)+160);set(p,FLY,n);flight(p,true);push(p,new Vec3(0,.35,0));}
         }
-        if(i!=6&&i!=10)Cues.at(p,Cues.BLOOM.get(new int[]{9,10,11,12,13,14,0,7,5,8,7,9}[i]),i==2?.22f:.6f);
+        if(i!=4&&i!=6&&i!=10&&(i!=1||age(p,GUN)==0))Cues.at(p,Cues.BLOOM.get(new int[]{9,10,11,12,13,14,0,7,5,8,7,9}[i]),i==2?.22f:.6f);
     }
     static void dust(ServerPlayer p,Vec3 v,int rgb,float size){
         var c=new Vector3f((rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
@@ -134,7 +144,7 @@ final class Bloom {
         int count=(int)(d.length()*3);
         for(int k=0;k<count;k++)dust(p,a.add(d.scale(k/(double)count)),k%2==0?0xffce39:0xfffed4,1.15f);
         if(h.mob!=null)waterHit(p,h.mob,15);
-        ring(p,h.pos,colors[1],.42,12);Cues.at(p,Cues.BLOOM.get(13),.7f);
+        ring(p,h.pos,colors[1],.42,12);Cues.at(p,Cues.SHOT,.66f);
     }
     static void dash(ServerPlayer p,int t){
         Vec3 mid=p.position().add(0,.94,0);
@@ -145,7 +155,7 @@ final class Bloom {
         }
         if(t==6){
             push(p,p.getLookAngle().scale(2.65).add(0,.08,0));charge(p,20);
-            tag.putLong(LAST,now(p));Cues.at(p,Cues.BLOOM.get(7),.65f);
+            tag.putLong(LAST,now(p));
         }else if(tag.contains(LAST)){
             Vec3 prev=new Vec3(tag.getDouble(LAST+"x"),tag.getDouble(LAST+"y"),tag.getDouble(LAST+"z"));
             if(prev.distanceToSqr(mid)>36){tag.remove(LAST);return;}
@@ -162,8 +172,9 @@ final class Bloom {
         tag.putDouble(LAST+"x",mid.x);tag.putDouble(LAST+"y",mid.y);tag.putDouble(LAST+"z",mid.z);
     }
     static void tick(ServerPlayer p){
+        boost(p,active(p)&&!p.isSpectator());
         if(val(p,FLY)>0){
-            if(age(p,FLY)>=200||p.isSpectator()){flight(p,false);set(p,FLY,0);Skills.timer(p,"landing",65);Skills.timer(p,"launch",4);}
+            if(age(p,FLY)>=span(p)||p.isSpectator()){flight(p,false);set(p,FLY,0);Skills.timer(p,"landing",65);Skills.timer(p,"launch",4);}
             else if(!p.mayFly())flight(p,true);
         }
         if(p.isSpectator())return;

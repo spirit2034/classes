@@ -24,7 +24,7 @@ final class PetalRenderer extends EntityRenderer<Petal>{
     PetalRenderer(EntityRendererProvider.Context c){super(c);}
     public ResourceLocation getTextureLocation(Petal e){return BloomView.art[4];}
     public boolean shouldRender(Petal p,Frustum f,double x,double y,double z){
-        return p.kind()==3?f.isVisible(p.getBoundingBox().inflate(6)):super.shouldRender(p,f,x,y,z);
+        return p.distanceToSqr(x,y,z)<64*64&&f.isVisible(p.getBoundingBox().inflate(p.kind()==3?6:p.kind()==5?3:1));
     }
     static void doll(PoseStack s,MultiBufferSource b,int id,double t,float yaw,float scale,float action){
         if(model==null)model=new PlayerModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER),false);
@@ -77,18 +77,7 @@ final class PetalRenderer extends EntityRenderer<Petal>{
             m.push(q.x,q.y,q.z);m.turn(atan2(d.x,d.z));m.pitch(-atan2(d.y,d.horizontalDistance()));
             float recoil=age(p,GUN)>6&&left(p,1)>0?ease(left(p,1)-pt,5,12):0;
             m.push(0,0,-.28*recoil);m.pitch(-.19*recoil);
-            // Oversized celestial six-petal silhouette.
-            m.rod(new Vec3(0,0,-.6),new Vec3(0,0,1.64),.27,.19,INK,BRASS);
-            m.rod(new Vec3(0,0,1.42),new Vec3(0,0,1.58),.31,.31,BRASS,GOLD);
-            m.rod(new Vec3(0,0,-.76),new Vec3(0,0,-.6),.34,.37,GOLD,INK);
-            m.rod(new Vec3(0,-.13,-.48),new Vec3(0,-.94,-.86),.25,.18,BRASS,INK);
-            m.rod(new Vec3(0,.21,.05),new Vec3(0,.21,1.56),.1,.07,GOLD,WHITE);
-            for(int i=0;i<6;i++){
-                m.push(0,0,0);m.roll(i*PI/3+recoil);
-                m.orb(.32,0,-.14,.15,.15,.48,i%2==0?GOLD:BRASS);
-                m.orb(.24,0,1.55,.11,.095,.16,GOLD);m.pop();
-            }
-            m.bead(0,0,1.64,.14,0xffef92);m.pop();m.pop();
+            m.turn(-PI/2);Arcade.draw(m,Arcade.STAR,.142f,9,6,1.45);m.pop();m.pop();
             Vec3 v=hit.subtract(camera).subtract(p.getViewVector(pt).scale(.16));
             double r=.19+min(.52,v.length()*.017);
             m.push(v.x,v.y,v.z);m.turn(-toRadians(p.getViewYRot(pt)));m.pitch(toRadians(p.getViewXRot(pt)));
@@ -117,7 +106,11 @@ final class PetalRenderer extends EntityRenderer<Petal>{
         m.push(0,0,0);
         switch(e.kind()){
             case 2->{
-                if(e.tickCount<2&&e.owner()==Minecraft.getInstance().player.getId()){m.pop();return;}
+                var owner=Minecraft.getInstance().player;
+                if(owner!=null&&e.owner()==owner.getId()&&Minecraft.getInstance().options.getCameraType().isFirstPerson()){
+                    Vec3 offset=Vec3.directionFromRotation(0,owner.getViewYRot(pt)).scale(1.85*(1-ease(t,0,4)));
+                    s.translate(offset.x,0,offset.z);
+                }
                 m.turn(atan2(d.x,d.z));m.pitch(-atan2(d.y,d.horizontalDistance()));m.roll(t*.37);
                 m.rod(new Vec3(0,0,-.53),Vec3.ZERO,.062,.066,INK,0x326388);
                 m.orb(0,0,0,.24,.06,.065,0xff3855);
@@ -135,12 +128,9 @@ final class PetalRenderer extends EntityRenderer<Petal>{
                 eye(m,0,0,1.52,t);
             }
             case 5->{
-                m.roll(.15*sin(t*PI/3));m.pitch(.17+.12*sin(t*PI/3));
-                m.orb(0,0,0,1.32,.15,1.32,INK);
-                m.ring(0,1.23,.34,1.4,INK,0x91cb99,28);
-                m.ring(.34,1.4,.04,1.18,0xa1ef97,INK,28);
-                m.rod(new Vec3(1,0,0),new Vec3(2.75,.28,0),.12,.16,0x597383,0x215144);
-                m.orb(0,.23,0,.55,.05,.47,WHITE);m.bead(0,.24,0,.22,GOLD);
+                m.turn(.4*sin(t*.09));m.pitch(-1.12+.42*sin(t*PI/3));
+                m.push(0,0,.18);m.orb(0,0,0,.67,.49,.085,WHITE);m.orb(.06,0,.08,.21,.21,.11,GOLD);m.pop();
+                Arcade.draw(m,Arcade.PAN,.154f,8,7,.92);
             }
             case 6->{m.roll(t*.13);m.orb(0,0,0,.33,.055,.25,WHITE);m.orb(0,.05,0,.125,.095,.12,GOLD);}
             case 7->{

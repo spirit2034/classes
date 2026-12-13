@@ -32,6 +32,16 @@ public final class Choreo {
         if(Bloom.on(p)){
             int i=Bloom.move(p);
             float t=Salon.age(p,Bloom.START)+Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            if(Salon.age(p,Bloom.FLY)<Bloom.span(p)&&p.getAbilities().flying&&(i==11||t>=Bloom.lengths[i])){
+                float a=Salon.age(p,Bloom.FLY)+Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+                float beat=(float)Math.sin(.16*a),glide=(float)Math.min(1,p.getDeltaMovement().horizontalDistance()*3.4);
+                Pose f=new Pose(envelope(a,Bloom.span(p),8,9));
+                f.lean=.18f+.65f*glide;f.bow=-.75f*f.lean;f.turn=.12f*beat;
+                f.reach=.45f+1.4f*glide;f.support=.42f-.89f*glide;
+                f.roll=1.15f-.96f*glide+.18f*beat;f.spread=1.15f-.48f*glide+.18f*beat;
+                f.step=.33f+.14f*beat;f.y=.08f*beat;f.offY=f.y;f.bank=12*beat;f.pitch=19*glide;
+                return f;
+            }
             if(t>=Bloom.lengths[i])return new Pose(0);
             boolean dash=i==6||i==7;
 

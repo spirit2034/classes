@@ -13,6 +13,8 @@ import java.util.function.Supplier;
 final class Cues {
     private static final DeferredRegister<SoundEvent> EVENTS =
         DeferredRegister.create(Registries.SOUND_EVENT, "twoworlds");
+    static final Supplier<SoundEvent> ORANGE=add("bloom_jaorange"),ORANGE_ALT=add("bloom_jaorange_alt"),
+        SHOT=add("bloom_shot"),BYE=add("bloom_bye");
     static final Supplier<SoundEvent> SAN=add("bloom_sanfran");
     static final Supplier<SoundEvent> SWING = add("rudebuster_swing");
     static final Supplier<SoundEvent> HIT = add("rudebuster_hit");
