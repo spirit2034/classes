@@ -139,6 +139,7 @@ public final class Choreo {
         return a;
     }
     public static void hand(Player p,InteractionHand hand,PoseStack pose,float swing){
+        if(Salon.on(p)){TideView.hand(p,hand,pose);return;}
         if(Motion.of(p)==Motion.IDLE)return;
         Pose a=sample(p);
         boolean main=hand==InteractionHand.MAIN_HAND;
@@ -151,6 +152,7 @@ public final class Choreo {
         pose.translate(-side*.56,.52,.72);
     }
     public static void body(Player p,PlayerModel<?> m){
+        if(Salon.on(p)){TideView.body(p,m);return;}
         if(Motion.of(p)==Motion.IDLE)return;
         Pose a=sample(p);float w=a.weight;
         var arm=p.getMainArm()==HumanoidArm.RIGHT?m.rightArm:m.leftArm;

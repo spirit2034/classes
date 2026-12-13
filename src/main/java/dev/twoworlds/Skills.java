@@ -26,9 +26,10 @@ enum Skills {
         public Type<Cast> type(){return TYPE;}
     }
     static void register(IEventBus bus){
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("6").playToServer(Cast.TYPE,
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("7").playToServer(Cast.TYPE,
             net.minecraft.network.codec.StreamCodec.composite(ByteBufCodecs.VAR_INT,Cast::id,ByteBufCodecs.VAR_INT,Cast::targetId,Cast::new),(m,c)->{
-                if(m.id>=0 && m.id<values().length && c.player() instanceof ServerPlayer p) values()[m.id].cast(p,m.targetId);
+                if(m.id==100 && c.player() instanceof ServerPlayer user)Salon.cast(user,m.targetId);
+                else if(m.id>=0 && m.id<values().length && c.player() instanceof ServerPlayer p) values()[m.id].cast(p,m.targetId);
             }));
         NeoForge.EVENT_BUS.addListener(Skills::protect);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingFallEvent e)->{

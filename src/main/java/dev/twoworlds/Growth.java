@@ -66,7 +66,7 @@ final class Growth {
         CLOCKS.put("shift",stat("cd_shift",1L<<52));
         REG.register(bus);
         bus.addListener((EntityAttributeModificationEvent e)->DATA.forEach(h->e.add(EntityType.PLAYER,h)));
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("6").playToServer(Choose.TYPE,
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("7").playToServer(Choose.TYPE,
             ByteBufCodecs.VAR_INT.map(Choose::new,Choose::id),(m,ctx)->{
                 if(!(ctx.player() instanceof ServerPlayer p) || !Forms.enabled(p) || !p.isAlive() || p.isSpectator()
                     || m.id<0 || m.id>=Perk.values().length || available(p)<1)return;

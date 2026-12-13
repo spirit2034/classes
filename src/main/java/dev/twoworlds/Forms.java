@@ -45,7 +45,8 @@ public class Forms {
 
     public Forms(IEventBus bus) {
         Party.register();
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("6").playToServer(
+        Salon.register();
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("7").playToServer(
             AirSwing.TYPE,StreamCodec.unit(new AirSwing()),(msg,ctx)->{
                 if(ctx.player() instanceof ServerPlayer p)Party.basic(p);
             }));
@@ -60,12 +61,32 @@ public class Forms {
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent event)->{
             var root=net.minecraft.commands.Commands.literal("twoworlds");
-            for(String mode:new String[]{"kris","off"}){
+            root.then(net.minecraft.commands.Commands.literal("link").executes(c->{
+                var p=c.getSource().getPlayerOrException();
+                Salon.set(p,Salon.LINK,1-Salon.val(p,Salon.LINK));
+                p.displayClientMessage(net.minecraft.network.chat.Component.literal("Team HP • "+(Salon.val(p,Salon.LINK)>0?"ON":"OFF")),true);
+                return 1;
+            }));
+            for(String mode:new String[]{"kris","off","hydro","furina"}){
                 root.then(net.minecraft.commands.Commands.literal(mode).executes(c->{
                     var user=c.getSource().getPlayerOrException();
                     if(Skills.active(user,"busy") || user.getPersistentData().getInt(TIMER)>0)return 0;
-                    if(Party.locked(user)||user.getAttributeValue(Party.TEST)>0||mode.equals("off") && (Party.role(user)!=0 || Party.ultimate(user)))return 0;
-                    user.getAttribute(ENABLED).setBaseValue(mode.equals("off")?0:1);
+                    if(Party.locked(user)||user.getAttributeValue(Party.TEST)>0||!mode.equals("kris")&&Party.ultimate(user)){
+                        user.displayClientMessage(net.minecraft.network.chat.Component.literal("Дождись окончания действия или ульты"),true);
+                        return 0;
+                    }
+                    if(!mode.equals("kris") && Party.role(user)!=0){
+                        if(Party.down(user,0)||!Party.swap(user,0,false)){
+                            user.displayClientMessage(net.minecraft.network.chat.Component.literal("Сначала восстанови Криса и закрой инвентарь"),true);
+                            return 0;
+                        }
+                    }
+                    boolean hydro=mode.equals("hydro")||mode.equals("furina");
+                    if(hydro!=Salon.on(user)){
+                        Salon.reset(user);Motion.begin(user,Motion.IDLE);
+                        Salon.set(user,Salon.MODE,hydro?1:0);
+                    }
+                    user.getAttribute(ENABLED).setBaseValue(mode.equals("kris")?1:0);
                     user.displayClientMessage(net.minecraft.network.chat.Component.literal("Two Worlds • "+mode),true);
                     return 1;
                 }));
@@ -91,7 +112,7 @@ public class Forms {
         NeoForge.EVENT_BUS.addListener(Motion::death);
         bus.addListener((EntityAttributeModificationEvent e)->e.add(EntityType.PLAYER,CLIP));
         bus.addListener((EntityAttributeModificationEvent e) -> e.add(EntityType.PLAYER,TP));
-        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("6").playToServer(
+        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("7").playToServer(
             Shift.TYPE, StreamCodec.unit(new Shift()), (msg,ctx) -> {
                 var p = ctx.player();
                 if(p instanceof ServerPlayer sp)Party.request(sp);
@@ -112,6 +133,7 @@ public class Forms {
             hp.removeModifier(DARK);
             p.setHealth(ratio*p.getMaxHealth());
         }
+        if(Salon.on(p)){Salon.tick(p);return;}
         if(!enabled(p))return;
         Party.tick(p);
         Motion.tick(p);
