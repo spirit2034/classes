@@ -35,7 +35,7 @@ public final class Choreo {
             if(t>=Bloom.lengths[i])return new Pose(0);
             boolean dash=i==6||i==7;
 
-            float k=ease(t,dash?2:4,dash?4:8);
+            float k=ease(t,i==6?5:2,i==6?8:5);
             Pose b=new Pose(envelope(t,Bloom.lengths[i],dash?2:4,dash?3:6));
             b.turn=.55f-1.05f*k;b.lean=dash?.12f+.65f*k:.22f*k;b.bow=-b.lean*.65f;
             b.reach=.56f+1.14f*k;b.support=1.3f-2*k;b.step=.59f-k*1.25f;

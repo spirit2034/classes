@@ -9,169 +9,173 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.*;
-import net.minecraft.world.effect.*;
+import net.minecraft.world.level.ClipContext;
+import net.neoforged.neoforge.common.*;
+import net.neoforged.neoforge.event.entity.living.*;
 import org.joml.Vector3f;
 import static dev.twoworlds.Salon.*;
 
 final class Bloom {
     static Holder<Attribute> field(String key){return Growth.stat("flower_"+key,1L<<52);}
     static final Holder<Attribute> ENABLE=field("class"),PAIR=field("pair"),START=field("start"),
-        MOVE=field("move"),OMEGA=field("omega"),METER=field("pollen");
-    static final List<Holder<Attribute>> clocks=java.util.stream.IntStream.range(0,10).mapToObj(i->field("cd"+i)).toList();
+        MOVE=field("move"),OMEGA=field("omega"),METER=field("pollen"),GUN=field("sight"),
+        RUN=field("run"),FLY=field("fly"),JUMPS=field("jumps"),DASH=field("dash");
+    static final List<Holder<Attribute>> clocks=java.util.stream.IntStream.range(0,12).mapToObj(i->field("cd"+i)).toList();
     static final int[] colors={0x589bff,0xffd449,0x50f9ef,0xcd74ff,0xff722d,0x82ee60,0x397dff,0xffb344,0xfff6a3,0xffffff};
-    static final int[] costs={85,55,75,100,90,150,34,20,400,9};
-    static final int[] lengths={18,14,17,21,19,22,14,11,26,9};
-    static void init(){
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-            (net.neoforged.neoforge.event.entity.living.LivingDeathEvent e)->{
-                if(e.getEntity() instanceof ServerPlayer p&&on(p)){
-                    set(p,START,0);set(p,OMEGA,0);clearSeeds(p);
-                }
-            });
-    }
+    static final int[] costs={5,12,5,300,55,200,30,20,3600,10,160,360};
+    static final int[] lengths={10,12,5,20,14,20,16,10,52,10,16,16};
+    static final int LIFE=800,INTRO=52;
+    static final String LAST="twoworlds.dash_origin";
     static boolean on(Player p){return val(p,ENABLE)>0;}
-    static boolean omega(Player p){return age(p,OMEGA)<400;}
+    static boolean omega(Player p){return age(p,OMEGA)<LIFE;}
+    static boolean active(Player p){return omega(p)&&age(p,OMEGA)>=INTRO;}
     static int move(Player p){return (int)val(p,MOVE);}
     static int left(Player p,int i){return (int)Math.max(0,val(p,clocks.get(i))-now(p));}
+    static void init(){
+        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e)->{
+            if(e.getEntity() instanceof ServerPlayer p&&on(p))reset(p);
+        });
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre e)->{
+            var v=e.getEntity();
+            if(v instanceof Enemy&&v.level().getEntitiesOfClass(Petal.class,v.getBoundingBox().inflate(6,4,6),
+                a->a.kind()==3&&a.inside(v)).size()>0)e.setNewDamage(e.getNewDamage()*1.4f);
+        });
+        NeoForge.EVENT_BUS.addListener((LivingFallEvent e)->{
+            if(e.getEntity() instanceof ServerPlayer p&&on(p)&&safe(p))e.setDamageMultiplier(0);
+        });
+    }
+    static boolean safe(Player p){return age(p,DASH)<22||age(p,OMEGA)<85||age(p,RUN)<71||age(p,FLY)<201;}
+    static void flight(ServerPlayer p,boolean yes){
+        Party.adjust(p,NeoForgeMod.CREATIVE_FLIGHT,"flower_wings",yes?1:0);
+        if(yes&&!p.getAbilities().flying){p.getAbilities().flying=true;p.onUpdateAbilities();}
+        if(!yes&&!p.mayFly()&&p.getAbilities().flying){p.getAbilities().flying=false;p.onUpdateAbilities();}
+    }
+    static void reset(ServerPlayer p){
+        for(var a:List.of(START,OMEGA,GUN,PAIR,RUN,FLY,JUMPS,DASH))set(p,a,0);
+        flight(p,false);p.getPersistentData().remove(LAST);
+    }
     static void choose(ServerPlayer p,boolean yes){
         if(on(p)==yes)return;
-        set(p,ENABLE,yes?1:0);set(p,START,0);set(p,OMEGA,0);set(p,PAIR,0);
-        clearSeeds(p);
+        reset(p);set(p,ENABLE,yes?1:0);
         if(yes)Cues.personal(p,Cues.BLOOM.get(6),.7f);
     }
     static void charge(ServerPlayer p,int n){
         if(!omega(p))set(p,METER,Math.min(100,val(p,METER)+n));
     }
+    static void push(ServerPlayer p,Vec3 velocity){
+        p.setDeltaMovement(velocity);p.hurtMarked=true;p.fallDistance=0;
+        Skills.timer(p,"launch",6);Skills.timer(p,"landing",50);
+    }
     static void cast(ServerPlayer p,int key){
-        if(!on(p)||p.isSpectator()||!p.isAlive()||p.isPassenger()||key<0||key>5)return;
-        int t=age(p,START),old=move(p);
-        if(t<lengths[old])return;
-        int i=switch(key){case 0->6;case 1->7;case 2->8;case 3->9;default->(int)val(p,PAIR)*2+key-4;};
-        if(left(p,i)>0||((i<6||i==9)&&!omega(p))||(i==8&&val(p,METER)<100))return;
-        set(p,MOVE,i);set(p,START,now(p));set(p,clocks.get(i),now(p)+costs[i]);
-        if(i==8){set(p,OMEGA,now(p));set(p,PAIR,0);set(p,METER,0);}
-        if(i==9)set(p,PAIR,(val(p,PAIR)+1)%3);
-        if(i!=6)Cues.at(p,Cues.BLOOM.get(new int[]{9,10,11,12,13,14,0,7,5,8}[i]),.68f);
+        if(!on(p)||p.isSpectator()||!p.isAlive()||p.isPassenger()||key<0||key>8||
+            age(p,OMEGA)<INTRO||age(p,DASH)<13)return;
+        int pair=(int)val(p,PAIR);
+        int i=switch(key){case 0->6;case 1->7;case 2->8;case 3->9;case 6->10;case 7->11;case 8->0;default->pair*2+key-4;};
+        if(left(p,i)>0||((i<6||i==9)&&!active(p))||(i==8&&(omega(p)||val(p,METER)<100)))return;
+        if(i==0&&(key!=8||pair!=0||p.onGround()||p.getAbilities().flying||p.isInWater()||val(p,JUMPS)>=2))return;
+        if((i==10&&age(p,FLY)<200)||(i==11&&age(p,RUN)<70))return;
+        if(i==3&&!Petal.seal(p)){
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal("Сет  ·  Наведи на землю"),true);return;
+        }
+        long n=now(p);
+        set(p,MOVE,i);set(p,START,n);set(p,clocks.get(i),n+costs[i]);
+        switch(i){
+            case 0->{
+                set(p,JUMPS,val(p,JUMPS)+1);
+                var d=p.getDeltaMovement();
+                push(p,new Vec3(d.x,.56,d.z));Petal.spawn(p,7,p.position(),Vec3.ZERO);
+            }
+            case 1->{
+                if(val(p,GUN)==0){set(p,GUN,n);set(p,clocks.get(i),n+6);}
+                else fire(p);
+            }
+            case 2->Petal.spawn(p,2,p.getEyePosition().add(0,-.12,0),p.getLookAngle().scale(1.45));
+            case 4->Petal.orange(p);
+            case 5->Petal.spawn(p,5,p.position().add(0,3.2,0),Vec3.ZERO);
+            case 6->{set(p,DASH,n);push(p,Vec3.ZERO);Cues.at(p,Cues.BLOOM.get(p.getRandom().nextInt(4)),.65f);}
+            case 7->{push(p,p.getLookAngle().scale(1.15).add(0,.13,0));charge(p,8);}
+            case 8->{set(p,OMEGA,n);set(p,PAIR,0);set(p,METER,0);set(p,RUN,0);push(p,Vec3.ZERO);}
+            case 9->{set(p,PAIR,(pair+1)%3);set(p,GUN,0);}
+            case 10->{set(p,RUN,n);push(p,new Vec3(0,.14,0));charge(p,15);Cues.at(p,Cues.SAN,.65f);}
+            case 11->{set(p,FLY,n);flight(p,true);push(p,new Vec3(0,.35,0));}
+        }
+        if(i!=6&&i!=10)Cues.at(p,Cues.BLOOM.get(new int[]{9,10,11,12,13,14,0,7,5,8,7,9}[i]),i==2?.22f:.6f);
     }
     static void dust(ServerPlayer p,Vec3 v,int rgb,float size){
-        var color=new Vector3f((rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
-        p.serverLevel().sendParticles(new DustParticleOptions(color,size),v.x,v.y,v.z,1,0,0,0,0);
+        var c=new Vector3f((rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
+        p.serverLevel().sendParticles(new DustParticleOptions(c,size),v.x,v.y,v.z,1,0,0,0,0);
     }
     static void ring(ServerPlayer p,Vec3 at,int c,double r,int n){
         for(int k=0;k<n;k++){
             double a=k*2*Math.PI/n;
-            dust(p,at.add(r*Math.cos(a),.14*Math.sin(6*a),r*Math.sin(a)),c,.93f);
+            dust(p,at.add(r*Math.cos(a),.12*Math.sin(6*a),r*Math.sin(a)),c,.93f);
         }
     }
-    static List<LivingEntity> near(ServerPlayer p,Vec3 pos,double radius){
-        return p.serverLevel().getEntitiesOfClass(LivingEntity.class,new AABB(pos,pos).inflate(radius),
-            v->v instanceof Enemy&&v.isAlive()&&!p.isAlliedTo(v)&&p.hasLineOfSight(v)&&v.getBoundingBox().distanceToSqr(pos)<=radius*radius);
+    static boolean foe(Player p,LivingEntity v){return v instanceof Enemy&&v.isAlive()&&!p.isAlliedTo(v);}
+    static Vec3 clip(Player p,Vec3 a,Vec3 b){
+        return p.level().clip(new ClipContext(a,b,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getLocation();
     }
-    static void push(ServerPlayer p,Vec3 velocity){
-        p.setDeltaMovement(velocity);p.hurtMarked=true;
-        Skills.timer(p,"launch",6);Skills.timer(p,"landing",35);
+    record Hit(Vec3 pos,LivingEntity mob){}
+    static Hit trace(Player p,Vec3 a,Vec3 end,double width){
+        Vec3 b=clip(p,a,end);
+        LivingEntity victim=null;
+        for(var v:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(a,b).inflate(width),v->foe(p,v))){
+            var box=v.getBoundingBox().inflate(width);
+            Vec3 hit=box.contains(a)?a:box.clip(a,b).orElse(null);
+            if(hit!=null&&a.distanceToSqr(hit)<=a.distanceToSqr(b)&&p.hasLineOfSight(v)){victim=v;b=hit;}
+        }
+        return new Hit(b,victim);
     }
-    static void dash(ServerPlayer p,int i,int t){
-        int k=t;
-        if(k==1&&i==6)Cues.at(p,Cues.BLOOM.get(p.getRandom().nextInt(4)),.54f);
-        Vec3 mid=p.position().add(0,1,0);
-        if(k==2)ring(p,mid,0xffffff,.55,14);
-        if(k==3){
-            Vec3 d=p.getLookAngle();
-            push(p,d.scale(i==7?1.18:2.55).add(0,.13,0));
-            charge(p,i==7?8:20);
-        }
-        if(k>=3&&k<=7){
-            if(i==6){
-                Vec3 tail=p.getDeltaMovement().scale(-1);
-                for(int a=0;a<6;a++)dust(p,mid.add(tail.scale(a/6.0)),a%2==0?0xfafaff:0x36baff,1.25f);
-            }
-            ring(p,mid,colors[i],.39,6);
-            if(i==6)for(var v:near(p,mid,1.55)){
-                if(v.hurt(p.damageSources().playerAttack(p),13))charge(p,12);
-            }
-        }
+    static Hit aim(Player p,Vec3 a,Vec3 d){return trace(p,a,a.add(d.scale(42)),.12);}
+    static Vec3 muzzle(Player p,Vec3 pos){return pos.add(0,3.45,0).add(Vec3.directionFromRotation(0,p.getYRot()+90).scale(1.4));}
+    static void fire(ServerPlayer p){
+        Hit h=aim(p,p.getEyePosition(),p.getLookAngle());
+        Vec3 a=muzzle(p,p.position()),d=h.pos.subtract(a);
+        int count=(int)(d.length()*3);
+        for(int k=0;k<count;k++)dust(p,a.add(d.scale(k/(double)count)),k%2==0?0xffce39:0xfffed4,1.15f);
+        if(h.mob!=null)waterHit(p,h.mob,15);
+        ring(p,h.pos,colors[1],.42,12);Cues.at(p,Cues.BLOOM.get(13),.7f);
     }
-    static void clearSeeds(ServerPlayer p){p.getPersistentData().remove("twoworlds.flowerBed");}
-    static void seeds(ServerPlayer p,boolean fire){
-        var bed=p.getPersistentData().getCompound("twoworlds.flowerBed");
-        if(bed.getLong("end")<=now(p)||!bed.getString("dim").equals(p.level().dimension().location().toString())){
-            clearSeeds(p);return;
+    static void dash(ServerPlayer p,int t){
+        Vec3 mid=p.position().add(0,.94,0);
+        var tag=p.getPersistentData();
+        if(t<6){
+            push(p,Vec3.ZERO);
+            ring(p,mid,0xffffff,.82-.1*t,10);return;
         }
-        for(int k=0;k<bed.getInt("size");k++){
-            Vec3 q=new Vec3(bed.getDouble("x"+k),bed.getDouble("y"+k),bed.getDouble("z"+k));
-            if(p.position().distanceTo(q)>32)continue;
-            if(!fire){ring(p,q,colors[0],.4,8);continue;}
-            for(int j=0;j<8;j++){
-                Vec3 d=Vec3.directionFromRotation(0,j*45);
-                for(int s=1;s<=5;s++)dust(p,q.add(d.scale(.54*s)),colors[1],1.1f);
+        if(t==6){
+            push(p,p.getLookAngle().scale(2.65).add(0,.08,0));charge(p,20);
+            tag.putLong(LAST,now(p));Cues.at(p,Cues.BLOOM.get(7),.65f);
+        }else if(tag.contains(LAST)){
+            Vec3 prev=new Vec3(tag.getDouble(LAST+"x"),tag.getDouble(LAST+"y"),tag.getDouble(LAST+"z"));
+            if(prev.distanceToSqr(mid)>36){tag.remove(LAST);return;}
+            Hit h=trace(p,prev,mid,.78);
+            for(int a=0;a<7;a++)dust(p,prev.lerp(mid,a/7.),a%2==0?0x408aff:0x9defff,1.4f);
+            if(h.mob!=null){
+                h.mob.hurt(p.damageSources().playerAttack(p),14);charge(p,12);
+                Vec3 back=prev.subtract(mid).multiply(1,0,1).normalize();
+                if(back.lengthSqr()<.01)back=Vec3.directionFromRotation(0,p.getYRot()).scale(-1);
+                push(p,back.scale(1.2).add(0,.43,0));
+                tag.remove(LAST);ring(p,h.pos,0xffffff,.82,16);return;
             }
-            for(var v:near(p,q,3))waterHit(p,v,9);
         }
-        if(fire)clearSeeds(p);
-    }
-    static void spell(ServerPlayer p,int i){
-        Vec3 eye=p.getEyePosition(),d=p.getLookAngle(),side=Vec3.directionFromRotation(0,p.getYRot()+90);
-        Vec3 end=p.pick(18,1,false).getLocation();
-        double length=eye.distanceTo(end);
-        if(i==0){
-            var bed=new net.minecraft.nbt.CompoundTag();
-            bed.putLong("end",now(p)+120);bed.putString("dim",p.level().dimension().location().toString());
-            for(int k=0;k<4&&k*3+1<length;k++){
-                Vec3 q=eye.add(d.scale(1+k*3)).add(0,-.36,0);
-                bed.putDouble("x"+k,q.x);bed.putDouble("y"+k,q.y);bed.putDouble("z"+k,q.z);bed.putInt("size",k+1);
-                for(var v:near(p,q,2))v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,50,2));
-            }
-            p.getPersistentData().put("twoworlds.flowerBed",bed);push(p,d.scale(.9).add(0,.48,0));
-        }else if(i==1||i==2){
-            if(i==1)seeds(p,true);
-            for(int j=i==1?0:-2;j<=(i==1?0:2);j++){
-                Vec3 ray=d.add(side.scale(.145*j)).normalize();
-                Vec3 stop=p.level().clip(new net.minecraft.world.level.ClipContext(eye,eye.add(ray.scale(18)),
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getLocation();
-                for(double a=.6;a<eye.distanceTo(stop);a+=.42){
-                    Vec3 q=eye.add(ray.scale(a));dust(p,q,colors[i],1);
-                    var list=near(p,q,.47);
-                    if(!list.isEmpty()){
-                        var v=list.get(0);waterHit(p,v,i==1?11:8);
-                        if(i==2)v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,70,2));
-                        break;
-                    }
-                }
-            }
-        }else if(i==3){
-            for(double s=1;s<Math.min(length,13);s+=.65){
-                Vec3 q=eye.add(d.scale(s));
-                for(int a:new int[]{-1,1})p.serverLevel().sendParticles(ParticleTypes.ENCHANT,
-                    q.x+side.x*2*a,q.y,q.z+side.z*2*a,5,-side.x*a,.25,-side.z*a,.4);
-                for(var v:near(p,q,2.2))if(v.hurt(p.damageSources().playerAttack(p),v.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)?16:9)){
-                    v.addEffect(new MobEffectInstance(MobEffects.LEVITATION,16,1));
-                }
-            }
-        }else if(i==4)push(p,d.scale(1.45).add(0,.2,0));
-        else if(i==5){
-            p.heal(7);p.getFoodData().eat(3,.4f);
-            for(var v:near(p,p.position(),4)){v.igniteForSeconds(4);waterHit(p,v,6);}
-        }
+        tag.putDouble(LAST+"x",mid.x);tag.putDouble(LAST+"y",mid.y);tag.putDouble(LAST+"z",mid.z);
     }
     static void tick(ServerPlayer p){
+        if(val(p,FLY)>0){
+            if(age(p,FLY)>=200||p.isSpectator()){flight(p,false);set(p,FLY,0);Skills.timer(p,"landing",65);Skills.timer(p,"launch",4);}
+            else if(!p.mayFly())flight(p,true);
+        }
         if(p.isSpectator())return;
-        if(p.getPersistentData().contains("twoworlds.flowerBed")&&now(p)%5==0)seeds(p,false);
-        int t=age(p,START),i=move(p);
-        if(t>=lengths[i])return;
-        if(i==6||i==7){dash(p,i,t);return;}
-        Vec3 mid=p.position().add(0,1,0);
-        if(i<6&&t==6)spell(p,i);
-        if(i==4&&t>=6&&t<=15){
-            ring(p,mid,colors[i],1.2+.7*Math.sin(t*.65),12);
-            if(t==9||t==14)for(var v:near(p,mid,2.5))waterHit(p,v,8);
-        }
-        if(i==8||i==9||t<7){
-            for(int k=0;k<6;k++){
-                double a=k*Math.PI/3+t*.35,r=.55+.032*t;
-                dust(p,mid.add(r*Math.cos(a),t*.08-.85,r*Math.sin(a)),i>=8?colors[k]:colors[i],1.2f);
-            }
-        }
-        if(i==5&&t>=6&&t%2==0)ring(p,p.position().add(0,.2,0),colors[5],t*.18,18);
+        if(p.onGround()&&val(p,JUMPS)>0)set(p,JUMPS,0);
+        if(safe(p))p.fallDistance=0;
+        if(!omega(p)&&val(p,GUN)!=0)set(p,GUN,0);
+        int t=age(p,OMEGA),dash=age(p,DASH);
+        if(t<INTRO){
+            push(p,new Vec3(0,t<32?.115:.054,0));
+            if(t>=32)ring(p,p.position().add(0,(t-32)*.105,0),0xffffff,1.3-(t-32)*.058,13);
+            if(t==43)p.serverLevel().sendParticles(ParticleTypes.FLASH,p.getX(),p.getY()+1,p.getZ(),1,0,0,0,0);
+        }else if(dash<14)dash(p,dash);
+        else if(age(p,RUN)<70&&now(p)%3==0)Petal.spawn(p,7,p.position().add(0,-.04,0),Vec3.ZERO);
     }
 }

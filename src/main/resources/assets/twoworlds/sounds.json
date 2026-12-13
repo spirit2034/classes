@@ -220,5 +220,10 @@
     "sounds": [
       "twoworlds:bloom_petal_recover"
     ]
+  },
+  "bloom_sanfran": {
+    "sounds": [
+      "twoworlds:bloom_sanfran"
+    ]
   }
 }

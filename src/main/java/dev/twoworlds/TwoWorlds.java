@@ -42,6 +42,7 @@ public class TwoWorlds {
                 PacketDistributor.sendToServer(new Forms.AirSwing());
         });
         bus.addListener((EntityRenderersEvent.RegisterRenderers e)->e.registerEntityRenderer(Buster.TYPE.get(),BusterRenderer::new));
+        bus.addListener((EntityRenderersEvent.RegisterRenderers e)->e.registerEntityRenderer(Petal.TYPE.get(),PetalRenderer::new));
         bus.addListener((RegisterKeyMappingsEvent e)->{
             e.register(TREE);e.register(HELP);e.register(SHIFT);
             for(var k:KEYS)e.register(k);

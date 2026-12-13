@@ -52,6 +52,7 @@ final class Stage {
             if(p.distanceToSqr(MC.player)>48*48 || p.isInvisibleTo(MC.player))continue;
             var clip=Motion.of(p);
             boolean first=p==MC.player&&MC.options.getCameraType().isFirstPerson();
+            if(Bloom.on(p)){PetalRenderer.company(p,stack,buffers,camera,pt,first);continue;}
             if(Salon.on(p)){PlayersOfTheTide.render(p,stack,buffers,camera,pt,first);continue;}
             if(Party.ultimate(p)&&Party.role(p)==0){
                 float age=(float)(p.level().getGameTime()-(long)p.getAttributeValue(Party.STROKE))+pt;

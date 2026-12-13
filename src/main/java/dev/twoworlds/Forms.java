@@ -47,6 +47,7 @@ public class Forms {
         Party.register();
         Salon.register();
         Bloom.init();
+        Petal.init();
         bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("7").playToServer(
             AirSwing.TYPE,StreamCodec.unit(new AirSwing()),(msg,ctx)->{
                 if(ctx.player() instanceof ServerPlayer p)Party.basic(p);
