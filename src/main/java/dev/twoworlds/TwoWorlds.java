@@ -30,10 +30,11 @@ public class TwoWorlds {
     static final ResourceLocation[] TEX={tex("dark"),tex("susie"),tex("ralsei")};
     static ResourceLocation tex(String name){return ResourceLocation.fromNamespaceAndPath("twoworlds","textures/"+name+".png");}
     public static ResourceLocation skin(Player p){
+        if(Bloom.on(p))return BloomView.skin(p);
         if(Salon.on(p))return TideView.SKIN;
         return Forms.enabled(p)?TEX[Party.role(p)]:null;
     }
-    public static boolean slim(Player p){return Salon.on(p)||Party.role(p)==2;}
+    public static boolean slim(Player p){return !Bloom.on(p)&&(Salon.on(p)||Party.role(p)==2);}
     public TwoWorlds(IEventBus bus){
         Stage.register();
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty e)->{
@@ -84,6 +85,7 @@ public class TwoWorlds {
             previous=p;role=p==null?-1:Party.role(p);selection=null;aiming=false;
         }
         if(p==null || mc.isPaused())return;
+        if(Bloom.on(p)&&p.isAlive()&&!p.isSpectator()&&mc.screen==null){selection=null;aiming=false;BloomView.input();return;}
         if(Salon.on(p)&&p.isAlive()&&!p.isSpectator()&&mc.screen==null){
             selection=null;aiming=false;TideView.input(p);return;
         }
@@ -118,6 +120,7 @@ public class TwoWorlds {
     static String clock(int ticks){int n=(ticks+1)/2;return n>=600?n/600+":"+((n/10%60)<10?"0":"")+(n/10%60):n/10+"."+n%10;}
     static void hud(RenderGuiLayerEvent.Pre e){
         var mc=Minecraft.getInstance();var p=mc.player;
+        if(p!=null&&Bloom.on(p)&&!p.isSpectator()){BloomView.hud(e,p);return;}
         if(p!=null&&Salon.on(p)&&!p.isSpectator()){TideView.hud(e,p);return;}
         if(p==null||mc.gameMode==null||mc.getCameraEntity()!=p||p.isSpectator()||!Forms.enabled(p))return;
         boolean creative=mc.gameMode.getPlayerMode()==net.minecraft.world.level.GameType.CREATIVE;

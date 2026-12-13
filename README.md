@@ -1,8 +1,29 @@
-# Two Worlds 2.4.0 • Фурина и отряд
+# Two Worlds 2.5.0 • Flowery, Фурина и отряд
 
-[Скачать мод](https://raw.githubusercontent.com/spirit2034/classes/main/downloads/twoworlds-2.4.0.jar) · [Прибой в игре](https://github.com/spirit2034/classes/raw/main/downloads/Breaker-2.4.0.mp4) · [Салон в игре, 24 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.3.0/downloads/Salon-2.3.0.mp4) · [Музыка ультимейта](#музыка) · [Анимации в игре, 16 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.1.0/downloads/Combat-2.1.0.mp4)
+[Скачать мод](https://raw.githubusercontent.com/spirit2034/classes/main/downloads/twoworlds-2.5.0.jar) · [Прибой в игре](https://github.com/spirit2034/classes/raw/main/downloads/Breaker-2.4.0.mp4) · [Салон в игре, 24 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.3.0/downloads/Salon-2.3.0.mp4) · [Музыка ультимейта](#музыка) · [Анимации в игре, 16 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.1.0/downloads/Combat-2.1.0.mp4)
 
 Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
+
+## Flowery
+
+[Геймплей с трёх ракурсов](downloads/Flowery-2.5.0.mp4) · [Восемь скинов 64×64 для классической модели](downloads/Flowery-skins.zip)
+
+Выбор класса — `/twoworlds flowery`. Выход — `/twoworlds off`. Мод нужен на клиенте и сервере. Клавиши указаны по умолчанию.
+
+* **R · Jarona** — один рывок по прицелу после белой вспышки. Даёт 20% заряда и ещё 12% за попадание по врагу. Перезарядка 1,7 с.
+* **Левый Alt** — короткий шаг без урона. Даёт 8% заряда. Перезарядка 1 с.
+* **U · Omega Flowery** — при 100% открывает все три пары на 20 секунд. В этом режиме заряд не накапливается.
+* **K** открывает памятку с портретами, пока клавиша зажата. **B** меняет пару по кругу. **V** и **H** вызывают приёмы левого и правого цветка. На время приёма игрок принимает его облик. У каждого свой откат.
+
+| Пара | V | H |
+|---|---|---|
+| Blue + Yellow | Балетный прыжок и дорожка замедляющих цветов на 6 с | Прицельный залп раскрывает все цветы восьмилепестковыми вспышками с уроном по площади |
+| Aqua + Seth | Веер из пяти режущих лучей замедляет противников | Книжные чары подбрасывают врагов и наносят больше урона замедленным |
+| Orange + Green | Рывок и вращающиеся удары в ближнем бою | Горячий обед возвращает 7 HP, утоляет голод и поджигает ближайших противников |
+
+Способности рассчитаны на PvE. В демонстрации начальный заряд выставлен командой. Каждый дубль снят в тестовом мире. Внешний вид и приёмы адаптированы для Minecraft по [Flowery](https://deltarune.wiki/w/Flowery), [Blue](https://deltarune.wiki/w/Blue), [Yellow](https://deltarune.wiki/w/Yellow), [Aqua](https://deltarune.wiki/w/Aqua), [Seth](https://deltarune.wiki/w/Seth), [Orange](https://deltarune.wiki/w/Orange) и [Green](https://deltarune.wiki/w/Green). Скины созданы для мода. Голос и эффекты взяты из предоставленных архивов Flowery и Sound Effects (Chapter 5).
+
+## Фурина
 
 **Фурина · V — Прибой.** После замаха в 0,45 с волна идёт по прицелу до первого врага или блока в пределах 16 блоков. Радиус удара 2,6 блока, базовый урон 45% от максимального HP Фурины, перезарядка 5 с. Работает в обеих формах без призыва Салона.
 

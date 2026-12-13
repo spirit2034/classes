@@ -46,6 +46,7 @@ public class Forms {
     public Forms(IEventBus bus) {
         Party.register();
         Salon.register();
+        Bloom.init();
         bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("7").playToServer(
             AirSwing.TYPE,StreamCodec.unit(new AirSwing()),(msg,ctx)->{
                 if(ctx.player() instanceof ServerPlayer p)Party.basic(p);
@@ -67,7 +68,7 @@ public class Forms {
                 p.displayClientMessage(net.minecraft.network.chat.Component.literal("Team HP • "+(Salon.val(p,Salon.LINK)>0?"ON":"OFF")),true);
                 return 1;
             }));
-            for(String mode:new String[]{"kris","off","hydro","furina"}){
+            for(String mode:new String[]{"kris","off","hydro","furina","flowery"}){
                 root.then(net.minecraft.commands.Commands.literal(mode).executes(c->{
                     var user=c.getSource().getPlayerOrException();
                     if(Skills.active(user,"busy") || user.getPersistentData().getInt(TIMER)>0)return 0;
@@ -81,6 +82,7 @@ public class Forms {
                             return 0;
                         }
                     }
+                    Bloom.choose(user,mode.equals("flowery"));
                     boolean hydro=mode.equals("hydro")||mode.equals("furina");
                     if(hydro!=Salon.on(user)){
                         Salon.reset(user);Motion.begin(user,Motion.IDLE);
@@ -133,6 +135,7 @@ public class Forms {
             hp.removeModifier(DARK);
             p.setHealth(ratio*p.getMaxHealth());
         }
+        if(Bloom.on(p)){Bloom.tick(p);return;}
         if(Salon.on(p)){Salon.tick(p);return;}
         if(!enabled(p))return;
         Party.tick(p);

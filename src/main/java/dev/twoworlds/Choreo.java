@@ -29,6 +29,27 @@ public final class Choreo {
         return time(p)*(Party.ultimate(p)?160f/24:160f/240);
     }
     private static Pose sample(Player p){
+        if(Bloom.on(p)){
+            int i=Bloom.move(p);
+            float t=Salon.age(p,Bloom.START)+Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            if(t>=Bloom.lengths[i])return new Pose(0);
+            boolean dash=i==6||i==7;
+
+            float k=ease(t,dash?2:4,dash?4:8);
+            Pose b=new Pose(envelope(t,Bloom.lengths[i],dash?2:4,dash?3:6));
+            b.turn=.55f-1.05f*k;b.lean=dash?.12f+.65f*k:.22f*k;b.bow=-b.lean*.65f;
+            b.reach=.56f+1.14f*k;b.support=1.3f-2*k;b.step=.59f-k*1.25f;
+            b.across=-.55f+.64f*k;b.roll=.45f*(1-k);b.spread=.44f;
+            if(i==0||i==8||i==9){
+                b.turn=(float)Math.sin(t*.37)*.58f;b.reach=b.support=.35f+1.62f*k;
+                b.roll=b.spread=1.4f-.68f*k;b.step=.28f;
+            }else if(i==4){
+                b.reach=1.58f+.56f*(float)Math.sin(t*1.1);b.support=3.2f-b.reach;
+            }else if(i==3||i==5){b.support=b.reach=1.26f;b.spread=b.roll=.26f+.52f*k;}
+            b.x=.19f*b.turn;b.y=.14f*b.reach;b.z=.22f-.52f*k;b.pitch=14*b.reach;b.bank=-46*b.turn;
+            b.offY=.11f*b.support;b.offZ=-.11f*b.support;
+            return b;
+        }
         Motion clip=Motion.of(p);
         float t=time(p);
         int end=clip==Motion.BEAM?Buster.duration(p):clip.length;
@@ -140,7 +161,7 @@ public final class Choreo {
     }
     public static void hand(Player p,InteractionHand hand,PoseStack pose,float swing){
         if(Salon.on(p)){TideView.hand(p,hand,pose);return;}
-        if(Motion.of(p)==Motion.IDLE)return;
+        if(!Bloom.on(p)&&Motion.of(p)==Motion.IDLE)return;
         Pose a=sample(p);
         boolean main=hand==InteractionHand.MAIN_HAND;
         int side=(p.getMainArm()==HumanoidArm.RIGHT)==main?1:-1;
@@ -153,7 +174,7 @@ public final class Choreo {
     }
     public static void body(Player p,PlayerModel<?> m){
         if(Salon.on(p)){TideView.body(p,m);return;}
-        if(Motion.of(p)==Motion.IDLE)return;
+        if(!Bloom.on(p)&&Motion.of(p)==Motion.IDLE)return;
         Pose a=sample(p);float w=a.weight;
         var arm=p.getMainArm()==HumanoidArm.RIGHT?m.rightArm:m.leftArm;
         var off=arm==m.rightArm?m.leftArm:m.rightArm;

@@ -145,5 +145,80 @@
         "stream": false
       }
     ]
+  },
+  "bloom_jarona1": {
+    "sounds": [
+      "twoworlds:bloom_jarona1"
+    ]
+  },
+  "bloom_jarona2": {
+    "sounds": [
+      "twoworlds:bloom_jarona2"
+    ]
+  },
+  "bloom_jarona3": {
+    "sounds": [
+      "twoworlds:bloom_jarona3"
+    ]
+  },
+  "bloom_jarona4": {
+    "sounds": [
+      "twoworlds:bloom_jarona4"
+    ]
+  },
+  "bloom_last_jarona": {
+    "sounds": [
+      "twoworlds:bloom_last_jarona"
+    ]
+  },
+  "bloom_omega_flowery": {
+    "sounds": [
+      "twoworlds:bloom_omega_flowery"
+    ]
+  },
+  "bloom_itsmeflowery": {
+    "sounds": [
+      "twoworlds:bloom_itsmeflowery"
+    ]
+  },
+  "bloom_petalwarp": {
+    "sounds": [
+      "twoworlds:bloom_petalwarp"
+    ]
+  },
+  "bloom_flowery_joined": {
+    "sounds": [
+      "twoworlds:bloom_flowery_joined"
+    ]
+  },
+  "bloom_flowerspwn1": {
+    "sounds": [
+      "twoworlds:bloom_flowerspwn1"
+    ]
+  },
+  "bloom_flowery_coin_big": {
+    "sounds": [
+      "twoworlds:bloom_flowery_coin_big"
+    ]
+  },
+  "bloom_bounceflower": {
+    "sounds": [
+      "twoworlds:bloom_bounceflower"
+    ]
+  },
+  "bloom_petaldrain": {
+    "sounds": [
+      "twoworlds:bloom_petaldrain"
+    ]
+  },
+  "bloom_flowery_clash_cymbal": {
+    "sounds": [
+      "twoworlds:bloom_flowery_clash_cymbal"
+    ]
+  },
+  "bloom_petal_recover": {
+    "sounds": [
+      "twoworlds:bloom_petal_recover"
+    ]
   }
 }
