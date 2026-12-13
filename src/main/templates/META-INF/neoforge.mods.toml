@@ -46,7 +46,7 @@ displayName="${mod_name}" #mandatory
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Kris forms, health and TP.
+Switch between Kris, Susie and Ralsei. Party progression, TP and combat skills.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

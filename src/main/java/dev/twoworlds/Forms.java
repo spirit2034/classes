@@ -39,6 +39,7 @@ public class Forms {
     }
 
     public Forms(IEventBus bus) {
+        Party.register();
         Growth.register(bus);
         Buster.register(bus);
         REG.register(bus);
@@ -54,12 +55,9 @@ public class Forms {
                 root.then(net.minecraft.commands.Commands.literal(mode).executes(c->{
                     var user=c.getSource().getPlayerOrException();
                     if(Skills.active(user,"busy") || user.getPersistentData().getInt(TIMER)>0)return 0;
-                    if(dark(user) && mode.equals("off"))switchForm(user);
+                    if(Party.locked(user)||user.getAttributeValue(Party.TEST)>0||mode.equals("off") && (Party.role(user)!=0 || Party.ultimate(user)))return 0;
                     user.getAttribute(ENABLED).setBaseValue(mode.equals("off")?0:1);
-                    if(enabled(user) && !dark(user))
-                        user.displayClientMessage(net.minecraft.network.chat.Component.translatable("twoworlds.light_hint",
-                            net.minecraft.network.chat.Component.keybind("key.twoworlds.shift")),true);
-                    else user.displayClientMessage(net.minecraft.network.chat.Component.literal("Two Worlds • "+mode),true);
+                    user.displayClientMessage(net.minecraft.network.chat.Component.literal("Two Worlds • "+mode),true);
                     return 1;
                 }));
             }
@@ -75,7 +73,8 @@ public class Forms {
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.AttackEntityEvent e)->{
             if(e.getEntity() instanceof ServerPlayer p){
-                if(Motion.of(p)==Motion.SOUL){e.setCanceled(true);return;}
+                if(Party.locked(p)){e.setCanceled(true);return;}
+                if(dark(p))Party.basic(p);
                 if(dark(p) && Motion.of(p)==Motion.IDLE && p.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS))
                     Motion.begin(p,Motion.CUT);
             }
@@ -83,13 +82,10 @@ public class Forms {
         NeoForge.EVENT_BUS.addListener(Motion::death);
         bus.addListener((EntityAttributeModificationEvent e)->e.add(EntityType.PLAYER,CLIP));
         bus.addListener((EntityAttributeModificationEvent e) -> e.add(EntityType.PLAYER,TP));
-        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("4").playToServer(
+        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("5").playToServer(
             Shift.TYPE, StreamCodec.unit(new Shift()), (msg,ctx) -> {
                 var p = ctx.player();
-                if (p instanceof ServerPlayer sp && enabled(p) && p.isAlive() && !p.isSpectator() && !Skills.active(sp,"busy") && p.getPersistentData().getInt(TIMER)==0){
-                    Growth.start(sp,"shift",20);
-                    Motion.begin(sp,Motion.SHIFT);
-                    p.getPersistentData().putInt(TIMER,20); }
+                if(p instanceof ServerPlayer sp)Party.request(sp);
             }));
         NeoForge.EVENT_BUS.addListener(Forms::tick);
         NeoForge.EVENT_BUS.addListener(Forms::damage);
@@ -97,19 +93,19 @@ public class Forms {
         NeoForge.EVENT_BUS.addListener(Forms::block);
     }
     static boolean dark(Player p) {
-        return p.getAttribute(Attributes.MAX_HEALTH).hasModifier(DARK);
+        return enabled(p);
     }
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !p.isAlive()) return;
-        Motion.tick(p);
-        var data = p.getPersistentData();
-        int remaining = data.getInt(TIMER);
-        if (remaining>0) {
-            data.putInt(TIMER,--remaining);
-            if (remaining==10 && !p.isSpectator()) {
-                switchForm(p);
-            }
+        var hp=p.getAttribute(Attributes.MAX_HEALTH);
+        if(hp.hasModifier(DARK)){
+            float ratio=p.getHealth()/p.getMaxHealth();
+            hp.removeModifier(DARK);
+            p.setHealth(ratio*p.getMaxHealth());
         }
+        if(!enabled(p))return;
+        Party.tick(p);
+        Motion.tick(p);
         if(dark(p) && !p.isSpectator() && p.tickCount%2==0 && !Skills.active(p,"graze")){
             // Reward a receding hostile projectile once, only outside the hitbox.
             for(var shot:p.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
@@ -120,7 +116,7 @@ public class Forms {
                 String key="twoworlds.graze."+p.getUUID();
                 if(shot.getPersistentData().getBoolean(key))continue;
                 shot.getPersistentData().putBoolean(key,true);
-                Cues.personal(p,Cues.GRAZE,.75f);gain(p,2+Growth.Perk.FOCUS.rank(p));Skills.timer(p,"graze",8);break;
+                Cues.personal(p,Cues.GRAZE,.75f);gain(p,2+(Party.role(p)==0?Growth.Perk.FOCUS.rank(p):0));Skills.timer(p,"graze",8);break;
             }
         }
         if (p.tickCount%20==0 && dark(p) && !p.isSpectator() &&
@@ -128,15 +124,7 @@ public class Forms {
                 a -> a instanceof Enemy && a.isAlive() && p.distanceToSqr(a)<=25 && p.hasLineOfSight(a)).isEmpty())
             gain(p,1);
     }
-    static void switchForm(ServerPlayer p){
-                var hp = p.getAttribute(Attributes.MAX_HEALTH);
-                double fraction = (double)p.getHealth()/p.getMaxHealth();
-                if (dark(p)) hp.removeModifier(DARK);
-                else hp.addPermanentModifier(new AttributeModifier(DARK,70,AttributeModifier.Operation.ADD_VALUE));
-                p.setHealth((float)(fraction*p.getMaxHealth()));
-                p.getAttribute(TP).setBaseValue(0);
-    }
-    private static void gain(ServerPlayer p,int amount) {
+    static void gain(ServerPlayer p,int amount) {
         if (dark(p) && !p.isSpectator()) {
             var tp = p.getAttribute(TP);
             tp.setBaseValue(Math.min(100,tp.getBaseValue()+amount));

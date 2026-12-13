@@ -19,7 +19,8 @@ public final class Choreo {
     static float envelope(float t,float end,float in,float out){
         return ease(t,0,in)*(1-ease(t,end-out,end));
     }
-    static float slash(float t){
+    static float slash(Player p,float t){
+        if(Party.ultimate(p))return (float)Math.sin(Math.PI*t/3)*envelope(t,22,2,4);
         return .72f*ease(t,0,4)-1.72f*ease(t,4,8)+.32f*ease(t,9,14)+1.68f*ease(t,15,19)-ease(t,19,25);
     }
     public static void hand(Player p,InteractionHand hand,PoseStack pose,float swing){
@@ -30,7 +31,7 @@ public final class Choreo {
         float w=envelope(t,clip.length,3,4);
         switch(clip){
             case SLASH -> {
-                float cut=slash(t);
+                float cut=slash(p,t);
                 if(main){
                     pose.translate(side*(.34*cut-.18*w),.22*w+.19*cut*(t<11?1:-1),-.16*w);
                     pose.mulPose(Axis.ZP.rotationDegrees(side*(-50*cut+10*w)));
@@ -51,11 +52,13 @@ public final class Choreo {
                 pose.translate(-side*.2*w,.14*w,-.08*w);
                 pose.mulPose(Axis.ZP.rotationDegrees(side*18*w));
             }
-            case HEAL,CHECK,THROW,BUSTER -> {
+            case BEAM -> {pose.translate(-side*.19*w,.13*w+.014*Math.sin(t*2),.08*w);}
+            case BUSTER -> {float k=ease(t,0,16)-ease(t,17,22);pose.translate(-side*.17*w,.17*k,-.12*w);pose.mulPose(Axis.ZP.rotationDegrees(side*(36*k-20*w)));}
+            case HEAL,CHECK,THROW -> {
                 pose.translate(-side*.1*w,main?.09*w:-.12*w,-.14*w);
                 pose.mulPose(Axis.XP.rotationDegrees(-12*w));
             }
-            case DODGE,SOUL -> pose.translate(0,-.75*w,0);
+            case FALL,HOLD,ULT,DODGE,SOUL -> pose.translate(0,-.75*w,0);
             default -> {
                 if(main && Forms.dark(p) && swing>0 && p.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS))
                     pose.mulPose(Axis.ZP.rotationDegrees(side*18*(float)Math.sin(Math.PI*2*swing)));
@@ -100,7 +103,7 @@ public final class Choreo {
                 arm.zRot+=side*w*.28f;
             }
             case SLASH -> {
-                float a=slash(t)*side;
+                float a=slash(p,t)*side;
                 arm.xRot+=(-1.57f-arm.xRot)*w-.68f*a*(t<11?1:-1);
                 arm.yRot+=a*1.15f;
                 arm.zRot+=side*.26f*w;
@@ -108,7 +111,12 @@ public final class Choreo {
                 m.leftLeg.xRot+=.22f*a;
                 m.rightLeg.xRot-=.22f*a;
             }
-            case HEAL,CHECK,THROW,BUSTER -> arm.xRot+=(-1.48f-arm.xRot)*w;
+            case FALL -> {float k=ease(t,0,13);m.head.xRot+=.82f*k;m.body.xRot+=.54f*k;m.leftLeg.xRot+=.93f*k;m.rightLeg.xRot-=1.1f*k;}
+            case HOLD -> {m.leftLeg.xRot-=.7f*w;m.rightLeg.xRot+=.44f*w;m.leftArm.zRot=-.61f*w;arm.zRot+=side*.72f*w;}
+            case BEAM,ULT -> {float shake=(float)Math.sin(t*2)*.045f;m.leftArm.xRot=m.rightArm.xRot=(-1.61f+shake)*w;m.body.xRot=.24f*w;m.rightLeg.xRot=.48f*w;}
+            case BUSTER -> {float k=ease(t,0,15), hit=ease(t,17,22),recover=ease(t,24,40);
+                arm.xRot+=-2.6f*k+1.95f*hit+.65f*recover;m.body.yRot+=side*(.48f*k-1.14f*hit+.66f*recover);m.leftLeg.xRot-=.42f*w;}
+            case HEAL,CHECK,THROW -> arm.xRot+=(-1.48f-arm.xRot)*w;
             case DODGE -> {m.body.xRot+=w*.55f;m.head.xRot+=w*.22f;m.rightLeg.xRot-=w*.6f;}
             default -> {return;}
         }

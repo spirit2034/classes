@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.minecraft.tags.DamageTypeTags;
 
 enum Skills {
-    CHECK(0,10), DEFEND(-16,120), SLASH(25,32), BUSTER(50,60), HEAL(32,60), THROW(20,50), DODGE(0,30);
+    CHECK(0,10), DEFEND(-16,120), SLASH(25,32), BUSTER(50,60), HEAL(32,60), THROW(0,50), DODGE(0,30), OK(65,60), REVIVE(90,200), FIRE(35,50), SONG(100,900), ULT(0,4800);
     final int cost, cooldown;
     Skills(int cost,int cooldown){this.cost=cost;this.cooldown=cooldown;}
     String key(){return "key.twoworlds."+name().toLowerCase(java.util.Locale.ROOT);}
@@ -26,7 +26,7 @@ enum Skills {
         public Type<Cast> type(){return TYPE;}
     }
     static void register(IEventBus bus){
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("4").playToServer(Cast.TYPE,
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("5").playToServer(Cast.TYPE,
             net.minecraft.network.codec.StreamCodec.composite(ByteBufCodecs.VAR_INT,Cast::id,ByteBufCodecs.VAR_INT,Cast::targetId,Cast::new),(m,c)->{
                 if(m.id>=0 && m.id<values().length && c.player() instanceof ServerPlayer p) values()[m.id].cast(p,m.targetId);
             }));
@@ -49,137 +49,167 @@ enum Skills {
     static void timer(ServerPlayer p,String name,int ticks){
         p.getPersistentData().putLong("twoworlds."+name,p.level().getGameTime()+ticks);
     }
-    static void protect(LivingIncomingDamageEvent e){
-        if(e.getEntity() instanceof ServerPlayer soul && Motion.of(soul)==Motion.SOUL &&
-            !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)){e.setCanceled(true); return;}
-        if(!(e.getEntity() instanceof ServerPlayer p) || !Forms.dark(p) || e.getSource().getEntity()==null ||
-            e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
-        if(active(p,"evade")){
-            e.setCanceled(true);
-            if(!active(p,"reward")){
-                var tp=p.getAttribute(Forms.TP);
-                tp.setBaseValue(Math.min(100,tp.getBaseValue()+8));
-                timer(p,"reward",10);
-            }
-        } else if(active(p,"guard")) e.setAmount(e.getAmount()*(.5f-.05f*Growth.Perk.GUARD.rank(p)));
+    static Skills[] list(int i){
+        return switch(i){
+            case 0->new Skills[]{SLASH,THROW,CHECK,DEFEND,DODGE,ULT};
+            case 1->new Skills[]{BUSTER,OK,CHECK,DEFEND,DODGE,ULT};
+            default->new Skills[]{FIRE,HEAL,THROW,REVIVE,SONG,CHECK,DEFEND,DODGE,ULT};
+        };
     }
-    private void cast(ServerPlayer p,int targetId){
-        if(!p.isAlive() || p.isSpectator() || !Forms.dark(p) || active(p,"busy") ||
-           active(p,name()) || p.getPersistentData().getInt("twoworlds_transition")>0) return;
-        var tp=p.getAttribute(Forms.TP);
-        if(tp.getBaseValue()<cost){
-            Cues.personal(p,Cues.UNAVAILABLE,.32f);
-            timer(p,"busy",6);
-            p.displayClientMessage(Component.literal("TP  "+(int)tp.getBaseValue()+" / "+cost),true);
+    int price(net.minecraft.world.entity.player.Player p){
+
+        if(!Party.ultimate(p))return cost;
+        return switch(this){case FIRE->0;case REVIVE->45;case BUSTER->30;default->cost;};
+    }
+    static void protect(LivingIncomingDamageEvent e){
+        if(!(e.getEntity() instanceof ServerPlayer p)||!Forms.enabled(p)||e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY))return;
+        if(Party.protectedState(p)){e.setCanceled(true);return;}
+        if(active(p,"evade")||active(p,"perfect")){
+            e.setCanceled(true);
+            if(!active(p,"reward")){Forms.gain(p,active(p,"perfect")?18:8);timer(p,"reward",6);}
             return;
         }
-        var world=p.serverLevel();
-        var eye=p.getEyePosition();
-        var aim=p.getLookAngle();
-        double range=switch(this){case SLASH,THROW->4;case HEAL->8;default->18;};
-        var end=p.pick(range,1,false).getLocation();
-        var hit=ProjectileUtil.getEntityHitResult(p,eye,end,p.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
-            a->a instanceof LivingEntity && a.isPickable() && !a.isSpectator() && a.isAlive(),eye.distanceToSqr(end));
-        LivingEntity target=hit==null?null:(LivingEntity)hit.getEntity();
+        if(active(p,"guard")){
+            e.setAmount(e.getAmount()*(.65f-.05f*Growth.Perk.GUARD.rank(p)));
+            if(!active(p,"reward")){Forms.gain(p,9);timer(p,"reward",6);}
+        }
+        if(Party.ultimate(p))e.setAmount(e.getAmount()*.55f);
+    }
+    static void pending(ServerPlayer p){
+        long stamp=(long)p.getAttributeValue(Party.TEST);
+        if(stamp>0 && p.level().getGameTime()-stamp/32>=32)p.getAttribute(Party.TEST).setBaseValue(0);
+    }
+    static LivingEntity looked(net.minecraft.world.entity.player.Player p,double reach){
+        var eye=p.getEyePosition();var end=p.pick(reach,1,false).getLocation();
+        var h=ProjectileUtil.getEntityHitResult(p,eye,end,p.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
+            a->a instanceof LivingEntity && a.isAlive() && a.isPickable() && !a.isSpectator(),eye.distanceToSqr(end));
+        return h==null?null:(LivingEntity)h.getEntity();
+    }
+    private void cast(ServerPlayer p,int arg){
+        if(!p.isAlive()||p.isSpectator()||!Forms.enabled(p)||!java.util.Arrays.asList(list(Party.role(p))).contains(this))return;
+        var n=Party.data(p);long now=p.level().getGameTime();
+        if(this==THROW && Motion.of(p)==Motion.HOLD){
+            Motion.begin(p,Motion.IDLE);
+            if(arg<1 || arg>10)return;
+            var ally=p.serverLevel().getEntity(n.getInt("passenger"));
+            if(!(ally instanceof ServerPlayer other)||!other.isAlive() || other.distanceTo(p)>5 || other!=p&&!other.isShiftKeyDown())return;
+            other.setDeltaMovement(Motion.launch(p.getLookAngle(),arg));other.hurtMarked=true;other.fallDistance=0;
+            timer(other,"landing",140);timer(other,"launch",4);Cues.at(other,Cues.JUMP,.7f);
+            Growth.start(p,name(),cooldown);timer(p,"busy",10);Motion.begin(p,Motion.THROW);return;
+        }
+        if(active(p,"busy")||active(p,name())||Party.locked(p))return;
+        var tp=p.getAttribute(Forms.TP);
+        int price=price(p);
+        if(tp.getBaseValue()<price){Cues.personal(p,Cues.UNAVAILABLE,.34f);timer(p,"busy",5);return;}
+        boolean crit=false,ult=Party.ultimate(p);
+        long stamp=(long)p.getAttributeValue(Party.TEST);
+        if(stamp!=0&&stamp%32!=ordinal()+1)return;
+        if(this==SLASH||this==FIRE||this==BUSTER){
+            if(stamp==0){
+                p.getAttribute(Party.TEST).setBaseValue(now*32+ordinal()+1);Cues.personal(p,Cues.CHECK,.5f);return;
+            }
+            long t=now-stamp/32;
+            if(t<3)return;
+            p.getAttribute(Party.TEST).setBaseValue(0);
+            if(t>=32)return;
+            crit=Math.abs(t-16)<=3;
+        }
+        Motion motion=Motion.IDLE;
         switch(this){
+            case ULT -> {
+                if(!Party.swap(p,0,false))return;
+                n.putBoolean("down0",false);
+                motion=Motion.ULT;Cues.at(p,Cues.SHINE,.65f);
+            }
             case CHECK -> {
-                if(target==null)return;
-                p.getAttribute(Forms.TARGET).setBaseValue(target.getId());
+                LivingEntity target=looked(p,18);if(target==null)return;
+                var attack=target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                p.displayClientMessage(target.getDisplayName().copy().append("   HP "+(int)Math.ceil(target.getHealth())+"/"+(int)Math.ceil(target.getMaxHealth())+"   ATK "+(attack==null?0:(int)attack.getValue())+"   DEF "+target.getArmorValue()),true);
+                p.getAttribute(Forms.TARGET).setBaseValue(target.getId());motion=Motion.CHECK;Cues.personal(p,Cues.CHECK,.6f);
             }
             case DEFEND -> {
-                timer(p,"guard",30);
-
+                timer(p,"perfect",6);timer(p,"guard",26);motion=Motion.DEFEND;Cues.at(p,Cues.GUARD,.58f);
             }
             case DODGE -> {
-                if(!p.onGround() || p.isPassenger())return;
+                if(!p.onGround()||p.isPassenger())return;
                 Vec3 v=p.getDeltaMovement().multiply(1,0,1);
-                if(v.lengthSqr()<.001)v=aim.multiply(-1,0,-1);
-                p.setDeltaMovement(v.normalize().scale(.86).add(0,.13,0));
-                p.hurtMarked=true;
-                timer(p,"evade",6);
-            }
-            case HEAL -> {
-                var ally=target instanceof ServerPlayer other && p.isAlliedTo(other)?other:p;
-                if(ally.getHealth()>=ally.getMaxHealth())return;
-                lock(p,ally);
-                
+                if(v.lengthSqr()<.001)v=p.getLookAngle().multiply(-1,0,-1);
+                p.setDeltaMovement(v.normalize().scale(.86).add(0,.13,0));p.hurtMarked=true;
+                timer(p,"evade",6);motion=Motion.DODGE;
             }
             case THROW -> {
-                if(targetId!=0 && !(world.getEntity(targetId) instanceof ServerPlayer))return;
-                var ally=targetId==0?p:(ServerPlayer)world.getEntity(targetId);
-                if(!ally.isAlive() || ally.isSpectator() || ally.distanceTo(p)>4 || !p.hasLineOfSight(ally))return;
-                if(ally!=p && !ally.isShiftKeyDown()){
-                    p.displayClientMessage(Component.translatable("twoworlds.consent"),true);
-                    return;
-                }
-                if(!ally.onGround() || ally.isPassenger())return;
-                lock(p,ally);
-                p.getAttribute(Forms.TARGET).setBaseValue(ally.getId());
-                var data=p.getPersistentData();
-                data.putDouble("twoworlds.x",aim.x);
-                data.putDouble("twoworlds.y",aim.y);
-                data.putDouble("twoworlds.z",aim.z);
+                if(!p.onGround()||p.isPassenger()||arg!=0||Party.down(p,1))return;
+                var ally=looked(p,4) instanceof ServerPlayer a?a:p;
+                if(ally!=p&&!ally.isShiftKeyDown()){p.displayClientMessage(Component.translatable("twoworlds.consent"),true);return;}
+                n.putInt("passenger",ally.getId());p.getAttribute(Forms.TARGET).setBaseValue(ally.getId());
+                Motion.begin(p,Motion.HOLD);Cues.at(p,Cues.GRAB,.45f);return;
             }
-            case SLASH,BUSTER -> {
-                if(target==null || target instanceof net.minecraft.world.entity.player.Player || p.isAlliedTo(target))return;
-                lock(p,target);
+            case REVIVE,HEAL -> {
+                if(arg<0||arg>3)return;
+                var target=arg==3?looked(p,16):null;
+                if(this==REVIVE){
+                    boolean any=false;
+                    for(int i=0;i<3;i++)if(Party.down(p,i)&&(ult||arg==i))any=true;
+                    if(!any){Cues.personal(p,Cues.UNAVAILABLE,.4f);return;}
+                }else if(!ult && target==null && (arg==3 || !Party.down(p,arg)&&Party.hp(p,arg)>=Party.limit(p,arg)-.01))return;
+                n.putInt("recipient",arg);n.putInt("external",target==null?-1:target.getId());
+                motion=Motion.HEAL;
             }
+            case SLASH -> motion=Motion.SLASH;
+            case BUSTER -> motion=Motion.BUSTER;
+            case FIRE,OK -> motion=Motion.CUT;
+            case SONG -> motion=Motion.BEAM;
         }
-        tp.setBaseValue(Math.clamp(tp.getBaseValue()-cost,0,100));
-        Growth.start(p,name(),cooldown-(this==DODGE?3*Growth.Perk.STEP.rank(p):0));
-        Motion motion=Motion.valueOf(name());
+        n.putInt("cast",ordinal());n.putBoolean("critical",crit);
+        n.putBoolean("launch",this==OK||this==FIRE);
+        n.putFloat("yaw",p.getYRot());n.putFloat("pitch",p.getXRot());
+        tp.setBaseValue(Math.clamp(tp.getBaseValue()-price,0,100));
+        int cd=switch(this){
+            case FIRE -> ult?6:cooldown-4*Growth.Perk.FOCUS.rank(p);
+            case SONG -> cooldown-60*Growth.Perk.STEP.rank(p);
+            case SLASH,BUSTER -> cooldown-3*Growth.Perk.PRAYER.rank(p);
+            case DODGE -> Party.role(p)==0?cooldown-3*Growth.Perk.STEP.rank(p):cooldown;
+            default -> cooldown;
+        };
+        Growth.start(p,name(),cd);
         Motion.begin(p,motion);
-        timer(p,"busy",motion.length);
+        timer(p,"busy",motion==Motion.BEAM?(ult?80:44):this==FIRE&&ult?6:motion.length);
     }
-    static void lock(ServerPlayer p,LivingEntity ally){
-        p.getPersistentData().putUUID("twoworlds.target",ally.getUUID());
-    }
-    static void resolve(ServerPlayer p, Motion clip, int tick){
-        if(clip==Motion.SLASH && (tick==3 || tick==14))Cues.at(p,Cues.SLASH,.77f);
-        if(clip==Motion.HEAL && tick==6)Cues.at(p,Cues.SPELLCAST,.64f);
-        if(clip==Motion.BUSTER && tick==17) Cues.at(p,Cues.SWING,.75f);
-        if(!((clip==Motion.SLASH && (tick==6||tick==17)) || (clip==Motion.BUSTER && tick==20) ||
-            (clip==Motion.THROW && tick==12) || (clip==Motion.HEAL && tick==19)))return;
-        var data=p.getPersistentData();
-        if(!data.hasUUID("twoworlds.target"))return;
-        var level=p.serverLevel();
-        var entity=level.getEntity(data.getUUID("twoworlds.target"));
-        if(clip==Motion.HEAL){
-            var ally=entity instanceof ServerPlayer other && other.isAlive() && !other.isSpectator() &&
-                other.distanceTo(p)<=9 && p.isAlliedTo(other) && p.hasLineOfSight(other)?other:p;
-            ally.heal(30+5*Growth.Perk.PRAYER.rank(p));
-            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,ally.getX(),ally.getY()+1,ally.getZ(),14,.4,.6,.4,.01);
-            return;
-        }
-        if(!(entity instanceof LivingEntity target) || !target.isAlive() || target.isSpectator() || !p.hasLineOfSight(target))return;
-        if(clip==Motion.THROW){
-            if(!(target instanceof ServerPlayer ally) || ally.distanceTo(p)>4 || !ally.onGround() ||
-                ally.isPassenger() || (ally!=p && !ally.isShiftKeyDown())){
-                var tp=p.getAttribute(Forms.TP);
-                tp.setBaseValue(Math.min(100,tp.getBaseValue()+THROW.cost));
-                return;
-            }
-            var aim=new Vec3(data.getDouble("twoworlds.x"),data.getDouble("twoworlds.y"),data.getDouble("twoworlds.z"));
-            ally.setDeltaMovement(Motion.launch(aim));
-            ally.hurtMarked=true;
-            ally.fallDistance=0;
-            timer(ally,"landing",100);
-            timer(ally,"launch",3);
-            Cues.at(ally,Cues.JUMP,.65f);
-        }else{
-            if(p.isAlliedTo(target) || target instanceof net.minecraft.world.entity.player.Player)return;
-            if(clip==Motion.BUSTER){
-                if(target.distanceTo(p)<=19)Buster.fire(p,target);
-                return;
-            }
-            if(target.distanceTo(p)>5.5)return;
-            var center=target.getBoundingBox().getCenter();
-            var side=center.subtract(p.getEyePosition()).cross(new Vec3(0,1,0)).normalize();
-            target.hurt(p.damageSources().playerAttack(p),7);
-            for(int i=-8;i<=8;i++){
-                var point=center.add(side.scale(i*.08)).add(0,(tick==6?1:-1)*i*.08,0);
-                level.sendParticles(ParticleTypes.END_ROD,point.x,point.y,point.z,1,0,0,0,0);
+    static void resolve(ServerPlayer p,Motion m,int t){
+        var n=Party.data(p);Skills s=values()[n.getInt("cast")];
+        boolean ult=Party.ultimate(p),crit=n.getBoolean("critical");
+        float volume=crit?1f:.65f;
+        if(m==Motion.SLASH){
+            int[] frames=ult?new int[]{3,6,9,12,15,18}:new int[]{4,15};
+            for(int i=0;i<frames.length;i++)if(t==frames[i]){
+                Cues.at(p,Cues.SLASH,volume);Buster.fire(p,SLASH,crit,i);
             }
         }
+        if(m==Motion.BUSTER){
+            if(t==17)Cues.at(p,Cues.SWING,volume);
+            if(t==20)Buster.fire(p,BUSTER,crit,0);
+        }
+        if(m==Motion.CUT && t==2 && (s==OK||s==FIRE) && n.getBoolean("launch")){
+            n.putBoolean("launch",false);
+            Cues.at(p,s==OK?Cues.SPELLCAST:Cues.FIRE,volume);Buster.fire(p,s,crit,0);
+        }
+        if(m==Motion.HEAL){
+            if(t==5)Cues.at(p,s==REVIVE?Cues.REVIVE:Cues.SPELLCAST,.7f);
+            if(t!=17)return;
+            int id=n.getInt("recipient");float amount=healing(p);
+            if(s==HEAL && id==3 && p.level().getEntity(n.getInt("external")) instanceof LivingEntity ally&&ally.isAlive()&&p.distanceTo(ally)<20)ally.heal(amount/4.5f);
+            for(int i=0;i<3;i++)if(i==id||ult){
+                if(s==REVIVE){if(Party.down(p,i))Party.heal(p,i,Party.limit(p,i)*.7f-Party.hp(p,i));}
+                else Party.heal(p,i,amount);
+            }
+            p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER,p.getX(),p.getY()+1,p.getZ(),15,.55,.6,.55,0);
+        }
+        if(m==Motion.BEAM){
+            if(t>=(ult?79:43)){Motion.begin(p,Motion.IDLE);return;}
+            if(t==1)Cues.at(p,Cues.POWER,.55f);
+            if(t%10==0)Cues.at(p,Cues.BEAM,.65f);
+            if(t>=6&&t%2==0)Buster.beam(p,t%10==6);
+        }
     }
+    static float healing(ServerPlayer p){return (30+5*(float)p.getAttributeValue(Growth.Perk.PRAYER.ranks.get(2)))*(Party.ultimate(p)&&Party.role(p)==2?2:1);}
 }

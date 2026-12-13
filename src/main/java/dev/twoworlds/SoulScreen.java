@@ -52,7 +52,7 @@ final class SoulScreen extends Screen {
         g.fill(x+2,y+2,x+274,y+180,0xff050409);
         g.blit(TwoWorlds.skin(p),x+10,y+9,24,24,8,8,8,8,64,64);
         g.blit(TwoWorlds.skin(p),x+10,y+9,24,24,40,8,8,8,64,64);
-        g.drawString(font,"KRIS",x+42,y+10,CYAN,false);
+        g.drawString(font,Party.NAME[Party.role(p)],x+42,y+10,Party.COLOR[Party.role(p)],false);
         g.drawString(font,"LV "+lv,x+83,y+10,-1,false);
         g.drawString(font,"ATK +"+(lv-1)*2+"%",x+135,y+10,-1,false);
         String sp="SP "+points;
@@ -68,7 +68,7 @@ final class SoulScreen extends Screen {
                 g.fill(x+7,yy,x+269,yy+18,0xff261b34);
                 heart(g,x+12,yy+6);
             }
-            var title=Component.translatable("twoworlds.perk."+i);
+            var title=Component.translatable("twoworlds.perk."+(i+5*Party.role(p)));
             g.drawString(font,title,x+26,yy+5,i==selected?GOLD:colors[i],false);
             for(int j=0;j<4;j++)g.fill(x+214+j*13,yy+6,x+224+j*13,yy+12,j<r?colors[i]:0xff574c67);
         }

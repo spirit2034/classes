@@ -21,6 +21,11 @@ final class BusterRenderer extends EntityRenderer<Buster> {
         pose.mulPose(Axis.XP.rotation((float)-Math.atan2(v.y,v.horizontalDistance())));
         pose.mulPose(Axis.ZP.rotationDegrees(-34+6*(float)Math.sin(t*.53)));
         float size=.68f+.32f*Choreo.ease(t,0,2);
+        int mode=shot.style()%4;
+        boolean ult=(shot.style()&4)!=0;
+        if(shot.style()>=8)pose.mulPose(Axis.ZP.rotationDegrees(80));
+        if(mode>=2){size*=.41f;pose.mulPose(Axis.ZP.rotationDegrees(t*26));}
+        if(ult)size*=1.28f;
         pose.scale(size,size,size);
         var out=buffers.getBuffer(RenderType.debugQuads());
         for(int j=3;j>=0;j--){
@@ -29,7 +34,13 @@ final class BusterRenderer extends EntityRenderer<Buster> {
             float scale=1-j*.13f;
             pose.scale(scale,scale,scale);
             var mat=pose.last().pose();
-            if(j==0){
+            if(mode!=0){
+                int outer=mode==1?(ult?0xff110412:0xff5ecfed):mode==2?0xffff3509:0xff1fde79;
+                int core=mode==1?(ult?0xffff1239:0xffffffff):mode==2?0xffffdc40:0xffd7ffca;
+                blade(mat,out,.27f,outer,outer);
+                blade(mat,out,.11f,core,core);
+                if(mode>=2){pose.mulPose(Axis.ZP.rotationDegrees(90));blade(mat,out,.24f,outer,core);}
+            }else if(j==0){
                 blade(mat,out,.24f,0xff4b105d,0xffb11bb8);
                 blade(mat,out,.17f,0xffff39b8,0xffff7bce);
                 blade(mat,out,.085f,0xffffe5fc,0xffffffff);

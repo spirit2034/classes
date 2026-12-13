@@ -73,5 +73,72 @@
     "sounds": [
       "twoworlds:b"
     ]
+  },
+  "destiny": {
+    "sounds": []
+  },
+  "laz_c": {
+    "sounds": [
+      {
+        "name": "twoworlds:laz_c",
+        "stream": false
+      }
+    ]
+  },
+  "bomb": {
+    "sounds": [
+      {
+        "name": "twoworlds:bomb",
+        "stream": false
+      }
+    ]
+  },
+  "magicsprinkle": {
+    "sounds": [
+      {
+        "name": "twoworlds:magicsprinkle",
+        "stream": false
+      }
+    ]
+  },
+  "great_shine": {
+    "sounds": [
+      {
+        "name": "twoworlds:great_shine",
+        "stream": false
+      }
+    ]
+  },
+  "equip": {
+    "sounds": [
+      {
+        "name": "twoworlds:equip",
+        "stream": false
+      }
+    ]
+  },
+  "select": {
+    "sounds": [
+      {
+        "name": "twoworlds:select",
+        "stream": false
+      }
+    ]
+  },
+  "power": {
+    "sounds": [
+      {
+        "name": "twoworlds:power",
+        "stream": false
+      }
+    ]
+  },
+  "grab": {
+    "sounds": [
+      {
+        "name": "twoworlds:grab",
+        "stream": false
+      }
+    ]
   }
 }

@@ -15,6 +15,6 @@ abstract class Skin {
         var id = TwoWorlds.skin((AbstractClientPlayer)(Object)this);
         if (id == null) return;
         var skin = ci.getReturnValue();
-        ci.setReturnValue(new PlayerSkin(id,null,skin.capeTexture(),skin.elytraTexture(),PlayerSkin.Model.WIDE,false));
+        ci.setReturnValue(new PlayerSkin(id,null,skin.capeTexture(),skin.elytraTexture(),dev.twoworlds.TwoWorlds.slim((AbstractClientPlayer)(Object)this)?PlayerSkin.Model.SLIM:PlayerSkin.Model.WIDE,false));
     }
 }

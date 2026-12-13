@@ -33,7 +33,8 @@ final class Growth {
     enum Perk {
         EDGE,GUARD,PRAYER,FOCUS,STEP;
         final DeferredHolder<Attribute,Attribute> value=stat("perk_"+name().toLowerCase(Locale.ROOT),4);
-        int rank(Player p){return (int)p.getAttributeValue(value);}
+        final List<DeferredHolder<Attribute,Attribute>> ranks=List.of(value,stat("susie_"+ordinal(),4),stat("ralsei_"+ordinal(),4));
+        int rank(Player p){return (int)p.getAttributeValue(ranks.get(Party.role(p)));}
     }
     static int xp(Player p){return (int)p.getAttributeValue(XP);}
     static int threshold(int lv){return (lv-1)*(lv+4)*5;}
@@ -65,12 +66,12 @@ final class Growth {
         CLOCKS.put("shift",stat("cd_shift",1L<<52));
         REG.register(bus);
         bus.addListener((EntityAttributeModificationEvent e)->DATA.forEach(h->e.add(EntityType.PLAYER,h)));
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("4").playToServer(Choose.TYPE,
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("5").playToServer(Choose.TYPE,
             ByteBufCodecs.VAR_INT.map(Choose::new,Choose::id),(m,ctx)->{
                 if(!(ctx.player() instanceof ServerPlayer p) || !Forms.enabled(p) || !p.isAlive() || p.isSpectator()
                     || m.id<0 || m.id>=Perk.values().length || available(p)<1)return;
                 var perk=Perk.values()[m.id];
-                if(perk.rank(p)<4)p.getAttribute(perk.value).setBaseValue(perk.rank(p)+1);
+                if(perk.rank(p)<4)p.getAttribute(perk.ranks.get(Party.role(p))).setBaseValue(perk.rank(p)+1);
             }));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.Clone e)->{
             for(var h:DATA)e.getEntity().getAttribute(h).setBaseValue(e.getOriginal().getAttribute(h).getBaseValue());
@@ -80,13 +81,11 @@ final class Growth {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre e)->{
             if(e.getSource().getEntity() instanceof ServerPlayer p && Forms.enabled(p) && p!=e.getEntity()){
                 float bonus=.02f*(level(p)-1);
-                if(Forms.dark(p) && e.getSource().getDirectEntity()==p && p.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS))
+                if(Party.ultimate(p) && e.getSource().getDirectEntity()==p)bonus+=.6f;
+                if(Forms.dark(p) && (Party.role(p)==0?p.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS):Party.role(p)==1?e.getSource().getDirectEntity() instanceof Buster:e.getEntity().isOnFire()))
                     bonus+=.05f*Perk.EDGE.rank(p);
                 e.setNewDamage(e.getNewDamage()*(1+bonus));
             }
-        });
-        NeoForge.EVENT_BUS.addListener((LivingEvent.LivingJumpEvent e)->{
-            if(e.getEntity() instanceof ServerPlayer p && Forms.enabled(p) && !p.isSpectator())Cues.at(p,Cues.JUMP,.32f);
         });
     }
     static void kill(LivingDeathEvent e){
@@ -94,7 +93,7 @@ final class Growth {
             || !Forms.enabled(p) || p.isSpectator())return;
         int before=level(p);
         p.getAttribute(XP).setBaseValue(Math.min(Integer.MAX_VALUE,(long)xp(p)+10));
-        String line=level(p)>before?"* KRIS   LV "+level(p)+"   +1 ◆":"* +10 EXP   "+xp(p)+" / "+threshold(before+1);
+        String line=level(p)>before?"* "+Party.NAME[Party.role(p)]+"   LV "+level(p)+"   +1 ◆":"* +10 EXP   "+xp(p)+" / "+threshold(before+1);
         if(before==MAX)line="* +10 EXP   LV MAX";
         p.displayClientMessage(Component.literal(line).withColor(level(p)>before?0xffff52:0xffffff),true);
     }
