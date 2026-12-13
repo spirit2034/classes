@@ -187,6 +187,6 @@ final class Bloom {
             if(t>=32)ring(p,p.position().add(0,(t-32)*.105,0),0xffffff,1.3-(t-32)*.058,13);
             if(t==43)p.serverLevel().sendParticles(ParticleTypes.FLASH,p.getX(),p.getY()+1,p.getZ(),1,0,0,0,0);
         }else if(dash<14)dash(p,dash);
-        else if(age(p,RUN)<70&&now(p)%3==0)Petal.spawn(p,7,p.position().add(0,-.04,0),Vec3.ZERO);
+
     }
 }

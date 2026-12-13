@@ -46,28 +46,63 @@ final class PetalRenderer extends EntityRenderer<Petal>{
         m.renderToBuffer(s,b.getBuffer(RenderType.entityTranslucent(BloomView.art[id])),0xf000f0,OverlayTexture.NO_OVERLAY,-1);
         s.popPose();
     }
+    record Step(Vec3 foot,float time){}
+    static final java.util.Map<Player,java.util.Deque<Step>> paths=new java.util.WeakHashMap<>();
+    static void flower(PlayersOfTheTide m,Vec3 pos,float scale,float phase){
+        m.push(pos.x,pos.y,pos.z);
+        m.pose.scale(scale,scale,scale);m.turn(phase);
+        for(int i=0;i<8;i++){
+            m.turn(PI/4);
+            m.orb(.39,-.016,0,.35,.063,.16,i%2==0?0xff8551:0xffd353);
+        }
+        m.orb(0,.009,0,.255,.078,.255,WHITE);m.pop();
+    }
+    static void path(Player p,PoseStack s,MultiBufferSource b,Vec3 camera,float pt){
+        float age=age(p,RUN)+pt;
+        if(age>88){paths.remove(p);return;}
+        var trail=paths.computeIfAbsent(p,key->new java.util.ArrayDeque<>());
+        var feet=p.getPosition(pt).add(0,-.052,0);
+        if(!trail.isEmpty()&&(age<trail.peekLast().time||feet.distanceToSqr(trail.peekLast().foot)>16))trail.clear();
+        while(!trail.isEmpty()&&age-trail.peekFirst().time>16)trail.removeFirst();
+        var m=new PlayersOfTheTide(s,b,age,false);
+        if(age<70){
+            if(trail.isEmpty()||feet.distanceToSqr(trail.peekLast().foot)>.94)trail.addLast(new Step(feet,age));
+            flower(m,feet.subtract(camera),1.08f,age*.035f);
+        }
+        for(var stamp:trail){
+            float life=age-stamp.time;
+            float size=(1-ease(life,8,16))*(age<70?ease((float)feet.distanceTo(stamp.foot),.24f,.92f):1);
+            if(size>.04f)flower(m,stamp.foot.subtract(camera),size,stamp.time*.035f);
+        }
+    }
     static void company(Player p,PoseStack s,MultiBufferSource b,Vec3 camera,float pt,boolean first){
+        path(p,s,b,camera,pt);
         if(!omega(p))return;
         float t=age(p,OMEGA)+pt,time=p.tickCount+pt;
+        float swap=move(p)==9?age(p,START)+pt:20;
         var pos=p.getPosition(pt);
         int pair=(int)val(p,PAIR);
         boolean orange=pair==2&&!p.level().getEntitiesOfClass(Petal.class,p.getBoundingBox().inflate(26),e->e.owner()==p.getId()&&e.kind()==4).isEmpty();
         for(int i=0;i<6;i++){
-            if(t>=INTRO&&i/2!=pair||orange&&i==4)continue;
+            boolean leaving=swap<6&&i/2==(pair+2)%3;
+            if((t>=INTRO&&i/2!=pair&&!leaving)||(orange&&i==4))continue;
             double angle=2*PI*i/6+t*.145;
             Vec3 orbit=pos.add(2*cos(angle),.65+.41*sin(angle*2),2*sin(angle));
-            var idle=Petal.flank(p,i,pos).add(0,.1*sin(time*.13+i),0);
-            if(first)idle=idle.add(Vec3.directionFromRotation(0,p.getYRot()).scale(1.85)).add(0,.24,0);
+            var idle=pos.add(Vec3.directionFromRotation(0,p.getViewYRot(pt)+90).scale(i%2==0?-1.48:1.48)).add(0,.34+.1*sin(time*.13+i),0);
+            if(first)idle=idle.add(Vec3.directionFromRotation(0,p.getViewYRot(pt)).scale(1.85)).add(0,.24,0);
             var at=orbit.lerp(idle,ease(t,41,52)).subtract(camera);
-            float size=(i==4?.56f:.72f)*ease(t,0,9)*(i/2==pair?1:1-ease(t,41,51));
+            float size=(i==4?.56f:.72f)*ease(t,0,9)*(i/2==pair||leaving?1:1-ease(t,41,51));
             if(first){
                 size*=.63f*ease((float)at.length(),.72f,1.5f);
                 if(size<.01f)continue;
             }
             float act=move(p)==i?Choreo.envelope(age(p,START)+pt,lengths[i],2,3):0;
-            if(move(p)==9)size*=.3f+.7f*ease(age(p,START)+pt,0,9);
+            if(swap<10){
+                float fade=leaving?1-ease(swap,0,6):ease(swap,2,10);
+                size*=fade;at=at.add(0,(leaving?.52:-.52)*(1-fade),0);
+            }
             s.pushPose();s.translate(at.x,at.y,at.z);
-            doll(s,b,i,time,p.getViewYRot(pt)+(float)(-angle*57.3)*(1-ease(t,40,52)),size,act);
+            doll(s,b,i,time,p.getViewYRot(pt)+(float)(-angle*57.29578+360*Math.rint((PI*i/3+40*.145)/(2*PI)))*(1-ease(t,40,52)),size,act);
             s.popPose();
         }
         if(val(p,GUN)>0&&pair==0){

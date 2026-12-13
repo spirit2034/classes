@@ -28,20 +28,37 @@ public final class Choreo {
     static float soulAge(Player p){
         return time(p)*(Party.ultimate(p)?160f/24:160f/240);
     }
+    // Pitch the skeleton and all attached render layers together around the hips.
+    public static void root(Player p,PoseStack stack,float pt){
+        if(!Bloom.on(p)||p.isPassenger()||p.isSwimming()||p.isFallFlying()||!p.isAlive())return;
+        Pose a=sample(p);
+        float bend=a.lean*a.weight;
+        if(bend==0)return;
+        stack.translate(0,.78,0);
+        stack.mulPose(Axis.XP.rotation(-bend));
+        stack.translate(0,-.78,0);
+    }
     private static Pose sample(Player p){
         if(Bloom.on(p)){
             int i=Bloom.move(p);
             float t=Salon.age(p,Bloom.START)+Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-            if(Salon.age(p,Bloom.FLY)<Bloom.span(p)&&p.getAbilities().flying&&(i==11||t>=Bloom.lengths[i])){
+            if(p.isPassenger()||p.isSwimming()||p.isFallFlying()||!p.isAlive())return new Pose(0);
+            if(Salon.age(p,Bloom.FLY)<Bloom.span(p)&&(i!=6||t>=Bloom.lengths[i])){
                 float a=Salon.age(p,Bloom.FLY)+Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-                float beat=(float)Math.sin(.16*a),glide=(float)Math.min(1,p.getDeltaMovement().horizontalDistance()*3.4);
-                Pose f=new Pose(envelope(a,Bloom.span(p),8,9));
-                f.lean=.18f+.65f*glide;f.bow=-.75f*f.lean;f.turn=.12f*beat;
-                f.reach=.45f+1.4f*glide;f.support=.42f-.89f*glide;
-                f.roll=1.15f-.96f*glide+.18f*beat;f.spread=1.15f-.48f*glide+.18f*beat;
-                f.step=.33f+.14f*beat;f.y=.08f*beat;f.offY=f.y;f.bank=12*beat;f.pitch=19*glide;
+                float beat=(float)Math.sin(.145*a);
+                float glide=ease(p.walkAnimation.speed(1),.05f,.95f);
+                Pose f=new Pose(envelope(a,Bloom.span(p),8,10));
+                f.lean=.08f+.73f*glide;f.bow=-.8f*f.lean;
+                f.reach=.15f+1.98f*glide;f.support=.16f-.52f*glide;
+                f.roll=.92f-.74f*glide+.075f*beat;f.spread=.92f-.35f*glide+.075f*beat;
+                f.step=.19f+.08f*beat;f.y=.04f*beat;f.offY=f.y;f.bank=5*beat;f.pitch=14*glide;
+                if(i<6&&t<Bloom.lengths[i]){
+                    float cast=envelope(t,Bloom.lengths[i],2,3);
+                    f.reach+=(1.55f-f.reach)*cast;f.roll*=1-cast;
+                }
                 return f;
             }
+            if(i==10&&Salon.age(p,Bloom.RUN)<70)return new Pose(0);
             if(t>=Bloom.lengths[i])return new Pose(0);
             boolean dash=i==6||i==7;
 
@@ -190,7 +207,8 @@ public final class Choreo {
         var off=arm==m.rightArm?m.leftArm:m.rightArm;
         int s=arm==m.rightArm?1:-1;
         m.body.yRot+=(s*a.turn-m.body.yRot)*w;
-        m.body.xRot+=a.lean*w;m.head.xRot+=a.bow*w;
+        if(!Bloom.on(p))m.body.xRot+=a.lean*w;
+        m.head.xRot+=a.bow*w;
         float turn=m.body.yRot;
         // Keep both shoulders attached when the hips turn. Preserve vanilla crouching offsets.
         float depth=(float)Math.sin(turn)*5,wide=(float)Math.cos(turn)*5;
@@ -200,7 +218,10 @@ public final class Choreo {
         arm.zRot+=(s*a.roll-arm.zRot)*w;
         off.xRot+=(-a.support-off.xRot)*w;off.yRot+=(s*a.guard-off.yRot)*w;
         off.zRot+=(-s*a.spread-off.zRot)*w;
-        m.leftLeg.xRot-=s*a.step*w;m.rightLeg.xRot+=s*a.step*w;
+        if(Bloom.on(p)){
+            m.leftLeg.xRot+=(-s*a.step-m.leftLeg.xRot)*w;
+            m.rightLeg.xRot+=(s*a.step-m.rightLeg.xRot)*w;
+        }else{m.leftLeg.xRot-=s*a.step*w;m.rightLeg.xRot+=s*a.step*w;}
         layers(m);
     }
     static void layers(PlayerModel<?> m){

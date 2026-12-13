@@ -1,12 +1,16 @@
-# Two Worlds 2.7.0 • Flowery, Фурина и отряд
+# Two Worlds 2.8.0 • Flowery, Фурина и отряд
 
-[Скачать мод](https://raw.githubusercontent.com/spirit2034/classes/main/downloads/twoworlds-2.7.0.jar) · [Прибой в игре](https://github.com/spirit2034/classes/raw/main/downloads/Breaker-2.4.0.mp4) · [Салон в игре, 24 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.3.0/downloads/Salon-2.3.0.mp4) · [Музыка ультимейта](#музыка) · [Анимации в игре, 16 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.1.0/downloads/Combat-2.1.0.mp4)
+[Скачать мод](https://raw.githubusercontent.com/spirit2034/classes/main/downloads/twoworlds-2.8.0.jar) · [Прибой в игре](https://github.com/spirit2034/classes/raw/main/downloads/Breaker-2.4.0.mp4) · [Салон в игре, 24 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.3.0/downloads/Salon-2.3.0.mp4) · [Музыка ультимейта](#музыка) · [Анимации в игре, 16 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.1.0/downloads/Combat-2.1.0.mp4)
 
 Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 
 ## Flowery
 
-[Геймплей с трёх ракурсов](downloads/Flowery-2.7.0.mp4) · [Восемь скинов 64×64 для классической модели](downloads/Flowery-skins.zip)
+[Геймплей с трёх ракурсов](downloads/Flowery-2.8.0.mp4) · [Восемь скинов 64×64 для классической модели](downloads/Flowery-skins.zip)
+
+В ролике каждая способность показана в трёх синхронизированных дублях. Для наглядности цели в уроках неподвижны. В конце — бой от первого лица против подвижных противников.
+
+В 2.8.0 цветы San Francisco следуют за ступнями при подъёме и снижении. В полёте вся модель наклоняется вместе с экипировкой, а при зависании ноги перестают шагать.
 
 Выбор класса — `/twoworlds flowery`. Выход — `/twoworlds off`. Мод нужен на клиенте и сервере. Клавиши указаны по умолчанию.
 
@@ -23,7 +27,7 @@ Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 | Aqua + Seth | Аква бросает ножи со своей позиции в точку прицела. Удерживай V для бросков каждые 0,25 с. | Печать глаз радиусом 5,5 блока наносит периодический урон и усиливает урон по врагам на 40%. Живёт 10 с независимо от смены пары. |
 | Orange + Green | Оранжевая выполняет собственную Jarona и возвращается. | Сковорода подкидывает шесть порций яичницы. Каждая лечит на 3 HP и летит к Флауэри или раненому союзнику из его команды Minecraft. Приоритет у того, у кого ниже доля здоровья. |
 
-Способности рассчитаны на PvE. Видео собрано из игровых дублей на тестовой карте. Для отдельных дублей заряд и откаты выставлены командами. В общем плане San Francisco использована игровая звуковая дорожка от первого лица. Каждый дубль снят в тестовом мире. Внешний вид и приёмы адаптированы для Minecraft по [Flowery](https://deltarune.wiki/w/Flowery), [Blue](https://deltarune.wiki/w/Blue), [Yellow](https://deltarune.wiki/w/Yellow), [Aqua](https://deltarune.wiki/w/Aqua), [Seth](https://deltarune.wiki/w/Seth), [Orange](https://deltarune.wiki/w/Orange) и [Green](https://deltarune.wiki/w/Green). Скины созданы для мода. Голос и эффекты взяты из предоставленных архивов Flowery и Sound Effects (Chapter 5).
+Способности рассчитаны на PvE. Видео собрано из игровых дублей на тестовой карте. Для отдельных дублей заряд и откаты выставлены командами. В сценах с тремя ракурсами звук взят из дубля от первого лица. Внешний вид и приёмы адаптированы для Minecraft по [Flowery](https://deltarune.wiki/w/Flowery), [Blue](https://deltarune.wiki/w/Blue), [Yellow](https://deltarune.wiki/w/Yellow), [Aqua](https://deltarune.wiki/w/Aqua), [Seth](https://deltarune.wiki/w/Seth), [Orange](https://deltarune.wiki/w/Orange) и [Green](https://deltarune.wiki/w/Green). Скины созданы для мода. Голос и эффекты взяты из предоставленных архивов Flowery и Sound Effects (Chapter 5).
 
 ## Фурина
 
