@@ -18,6 +18,7 @@ final class Party {
     static final String[] NAME={"KRIS","SUSIE","RALSEI"};
     static final int[] MAX={90,110,70},COLOR={0xff31efff,0xffff4ace,0xff60ff83};
     static final DeferredHolder<Attribute,Attribute> ROLE=Growth.stat("member",2),END=Growth.stat("destiny",1L<<52),
+        STROKE=Growth.stat("stroke",1L<<52),INFERNO=Growth.stat("inferno",1),
         TEST=Growth.stat("timing",1L<<52);
     static final List<DeferredHolder<Attribute,Attribute>> HP=List.of(Growth.stat("hp_k",100000),Growth.stat("hp_s",100000),Growth.stat("hp_r",100000));
     static final List<DeferredHolder<Attribute,Attribute>> LIMIT=List.of(Growth.stat("max_k",100000),Growth.stat("max_s",100000),Growth.stat("max_r",100000));
@@ -135,7 +136,10 @@ final class Party {
         }else{Motion.begin(p,Motion.SHIFT);Skills.timer(p,"busy",12);}
     }
     static void basic(ServerPlayer p){
-        if(ultimate(p)&&role(p)==0&&!Skills.active(p,"auto")){
+        if(!ultimate(p)||role(p)!=0||locked(p)||!p.isAlive()||p.isSpectator()||Skills.active(p,"stroke"))return;
+        Skills.timer(p,"stroke",2);
+        p.getAttribute(STROKE).setBaseValue(p.level().getGameTime());
+        if(!Skills.active(p,"auto")){
             Skills.timer(p,"auto",60);Buster.fire(p,Skills.SLASH,false,0);
         }
     }
@@ -183,7 +187,6 @@ final class Party {
         if(m==Motion.ULT&&t>=44&&!ultimate(p)){
             p.getAttribute(END).setBaseValue(now+3540);
             for(int i=0;i<3;i++)heal(p,i,100000);
-            p.playNotifySound(Cues.MUSIC.get(),net.minecraft.sounds.SoundSource.MUSIC,.66f,1);
         }
         Skills.pending(p);
     }

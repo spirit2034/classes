@@ -33,6 +33,10 @@ public class TwoWorlds {
     public static boolean slim(Player p){return Party.role(p)==2;}
     public TwoWorlds(IEventBus bus){
         Stage.register();
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty e)->{
+            if(Party.ultimate(e.getEntity())&&Party.role(e.getEntity())==0)
+                PacketDistributor.sendToServer(new Forms.AirSwing());
+        });
         bus.addListener((EntityRenderersEvent.RegisterRenderers e)->e.registerEntityRenderer(Buster.TYPE.get(),BusterRenderer::new));
         bus.addListener((RegisterKeyMappingsEvent e)->{
             e.register(TREE);e.register(HELP);e.register(SHIFT);
@@ -55,8 +59,24 @@ public class TwoWorlds {
         });
     }
     static void send(Skills s,int value){PacketDistributor.sendToServer(new Skills.Cast(s.ordinal(),value));}
+    static net.minecraft.client.resources.sounds.SimpleSoundInstance track;
+    static long songEnd;
+    static void music(Minecraft mc,Player player){
+        long end=player!=null && Party.ultimate(player)?(long)player.getAttributeValue(Party.END):0;
+        if(end!=songEnd){
+            if(track!=null)mc.getSoundManager().stop(track);
+            track=null;songEnd=end;
+            if(end!=0){
+                mc.getMusicManager().stopPlaying();
+                track=net.minecraft.client.resources.sounds.SimpleSoundInstance.forMusic(Cues.MUSIC.get());
+                mc.getSoundManager().play(track);
+            }
+        }
+        if(track!=null && player.tickCount%20==0)mc.getMusicManager().stopPlaying();
+    }
     static void tick(ClientTickEvent.Post event){
         Minecraft mc=Minecraft.getInstance();var p=mc.player;
+        music(mc,p);
         if(p==null || p!=previous || role!=Party.role(p)){
             previous=p;role=p==null?-1:Party.role(p);selection=null;aiming=false;
         }

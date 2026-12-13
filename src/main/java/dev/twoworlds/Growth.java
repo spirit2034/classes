@@ -66,7 +66,7 @@ final class Growth {
         CLOCKS.put("shift",stat("cd_shift",1L<<52));
         REG.register(bus);
         bus.addListener((EntityAttributeModificationEvent e)->DATA.forEach(h->e.add(EntityType.PLAYER,h)));
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("5").playToServer(Choose.TYPE,
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("6").playToServer(Choose.TYPE,
             ByteBufCodecs.VAR_INT.map(Choose::new,Choose::id),(m,ctx)->{
                 if(!(ctx.player() instanceof ServerPlayer p) || !Forms.enabled(p) || !p.isAlive() || p.isSpectator()
                     || m.id<0 || m.id>=Perk.values().length || available(p)<1)return;
@@ -81,7 +81,7 @@ final class Growth {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Pre e)->{
             if(e.getSource().getEntity() instanceof ServerPlayer p && Forms.enabled(p) && p!=e.getEntity()){
                 float bonus=.02f*(level(p)-1);
-                if(Party.ultimate(p) && e.getSource().getDirectEntity()==p)bonus+=.6f;
+                if(Party.ultimate(p) && e.getSource().getDirectEntity()==p && !Forms.skillDamage(e.getSource()))bonus+=.6f;
                 if(Forms.dark(p) && (Party.role(p)==0?p.getMainHandItem().is(net.minecraft.tags.ItemTags.SWORDS):Party.role(p)==1?e.getSource().getDirectEntity() instanceof Buster:e.getEntity().isOnFire()))
                     bonus+=.05f*Perk.EDGE.rank(p);
                 e.setNewDamage(e.getNewDamage()*(1+bonus));

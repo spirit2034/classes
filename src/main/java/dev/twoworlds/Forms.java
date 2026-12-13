@@ -38,8 +38,17 @@ public class Forms {
         public Type<Shift> type() { return TYPE; }
     }
 
+    record AirSwing() implements CustomPacketPayload {
+        static final Type<AirSwing> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("twoworlds","air_swing"));
+        public Type<AirSwing> type(){return TYPE;}
+    }
+
     public Forms(IEventBus bus) {
         Party.register();
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("6").playToServer(
+            AirSwing.TYPE,StreamCodec.unit(new AirSwing()),(msg,ctx)->{
+                if(ctx.player() instanceof ServerPlayer p)Party.basic(p);
+            }));
         Growth.register(bus);
         Buster.register(bus);
         REG.register(bus);
@@ -82,7 +91,7 @@ public class Forms {
         NeoForge.EVENT_BUS.addListener(Motion::death);
         bus.addListener((EntityAttributeModificationEvent e)->e.add(EntityType.PLAYER,CLIP));
         bus.addListener((EntityAttributeModificationEvent e) -> e.add(EntityType.PLAYER,TP));
-        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("5").playToServer(
+        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("6").playToServer(
             Shift.TYPE, StreamCodec.unit(new Shift()), (msg,ctx) -> {
                 var p = ctx.player();
                 if(p instanceof ServerPlayer sp)Party.request(sp);
@@ -124,7 +133,7 @@ public class Forms {
                 a -> a instanceof Enemy && a.isAlive() && p.distanceToSqr(a)<=25 && p.hasLineOfSight(a)).isEmpty())
             gain(p,1);
     }
-    static void gain(ServerPlayer p,int amount) {
+    static void gain(ServerPlayer p,double amount) {
         if (dark(p) && !p.isSpectator()) {
             var tp = p.getAttribute(TP);
             tp.setBaseValue(Math.min(100,tp.getBaseValue()+amount));
@@ -134,7 +143,11 @@ public class Forms {
         if(e.getEntity() instanceof ServerPlayer hurt && Forms.enabled(hurt) && e.getNewDamage()>0)
             Cues.at(hurt,Cues.HURT1,.47f);
         if (e.getSource().getEntity() instanceof ServerPlayer p && p!=e.getEntity() && e.getNewDamage()>0)
-            gain(p,Math.min(10,(int)Math.ceil(e.getNewDamage())));
+            gain(p,Math.min(10,Math.ceil(e.getNewDamage()))*(skillDamage(e.getSource())?.5:1));
+    }
+    static boolean skillDamage(net.minecraft.world.damagesource.DamageSource source){
+        return source.getDirectEntity() instanceof Buster ||
+            (source.is(net.minecraft.world.damagesource.DamageTypes.INDIRECT_MAGIC) && source.getDirectEntity()==source.getEntity());
     }
     private static void combo(LivingDamageEvent.Pre e){
         if(!(e.getSource().getDirectEntity() instanceof ServerPlayer p) || !dark(p) ||

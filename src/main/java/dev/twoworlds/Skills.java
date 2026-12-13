@@ -26,7 +26,7 @@ enum Skills {
         public Type<Cast> type(){return TYPE;}
     }
     static void register(IEventBus bus){
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("5").playToServer(Cast.TYPE,
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("6").playToServer(Cast.TYPE,
             net.minecraft.network.codec.StreamCodec.composite(ByteBufCodecs.VAR_INT,Cast::id,ByteBufCodecs.VAR_INT,Cast::targetId,Cast::new),(m,c)->{
                 if(m.id>=0 && m.id<values().length && c.player() instanceof ServerPlayer p) values()[m.id].cast(p,m.targetId);
             }));
@@ -158,7 +158,10 @@ enum Skills {
             case SLASH -> motion=Motion.SLASH;
             case BUSTER -> motion=Motion.BUSTER;
             case FIRE,OK -> motion=Motion.CUT;
-            case SONG -> motion=Motion.BEAM;
+            case SONG -> {
+                p.getAttribute(Party.INFERNO).setBaseValue(ult?1:0);
+                motion=Motion.BEAM;
+            }
         }
         n.putInt("cast",ordinal());n.putBoolean("critical",crit);
         n.putBoolean("launch",this==OK||this==FIRE);
@@ -166,14 +169,14 @@ enum Skills {
         tp.setBaseValue(Math.clamp(tp.getBaseValue()-price,0,100));
         int cd=switch(this){
             case FIRE -> ult?6:cooldown-4*Growth.Perk.FOCUS.rank(p);
-            case SONG -> cooldown-60*Growth.Perk.STEP.rank(p);
+            case SONG -> (ult?1800:cooldown)-60*Growth.Perk.STEP.rank(p);
             case SLASH,BUSTER -> cooldown-3*Growth.Perk.PRAYER.rank(p);
             case DODGE -> Party.role(p)==0?cooldown-3*Growth.Perk.STEP.rank(p):cooldown;
             default -> cooldown;
         };
         Growth.start(p,name(),cd);
         Motion.begin(p,motion);
-        timer(p,"busy",motion==Motion.BEAM?(ult?80:44):this==FIRE&&ult?6:motion.length);
+        timer(p,"busy",motion==Motion.BEAM?Buster.duration(p):this==FIRE&&ult?6:motion.length);
     }
     static void resolve(ServerPlayer p,Motion m,int t){
         var n=Party.data(p);Skills s=values()[n.getInt("cast")];
@@ -205,10 +208,13 @@ enum Skills {
             p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER,p.getX(),p.getY()+1,p.getZ(),15,.55,.6,.55,0);
         }
         if(m==Motion.BEAM){
-            if(t>=(ult?79:43)){Motion.begin(p,Motion.IDLE);return;}
+            if(t>=Buster.duration(p)-1){Motion.begin(p,Motion.IDLE);return;}
             if(t==1)Cues.at(p,Cues.POWER,.55f);
-            if(t%10==0)Cues.at(p,Cues.BEAM,.65f);
-            if(t>=6&&t%2==0)Buster.beam(p,t%10==6);
+            int pulse=t-Buster.charge(p);
+            if(pulse>=0&&pulse<Buster.duration(p)-Buster.charge(p)-8){
+                if(pulse%20==0)Cues.at(p,Cues.BEAM,pulse==0?.8f:.44f);
+                if(pulse%10==0)Buster.beam(p);
+            }
         }
     }
     static float healing(ServerPlayer p){return (30+5*(float)p.getAttributeValue(Growth.Perk.PRAYER.ranks.get(2)))*(Party.ultimate(p)&&Party.role(p)==2?2:1);}

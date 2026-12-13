@@ -54,7 +54,7 @@ final class Buster extends ThrowableProjectile {
     }
     void strike(ServerPlayer p,LivingEntity v){
         if(skill==Skills.OK){v.heal(heal);return;}
-        float damage=switch(skill){case BUSTER->ult?80:48;case FIRE->22;default->7;};
+        float damage=switch(skill){case BUSTER->ult?80:48;case FIRE->22;default->6;};
         if(skill==Skills.SLASH||skill==Skills.FIRE)v.invulnerableTime=0;
         if(v.hurt(damageSources().thrown(this,p),damage*(critical?1.5f:1))){
             if(skill==Skills.FIRE)v.igniteForSeconds(6);
@@ -75,20 +75,28 @@ final class Buster extends ThrowableProjectile {
         if(skill==Skills.BUSTER)Cues.at(this,Cues.HIT,critical?1:.8f);
         if(skill!=Skills.SLASH||!ult||hit instanceof BlockHitResult)discard();
     }
-    static void beam(ServerPlayer p,boolean hurt){
-        boolean ult=Party.ultimate(p);
-        var eye=p.getEyePosition();var end=p.pick(38,1,false).getLocation();
-        var delta=end.subtract(eye);double r=ult?1.75:.72;
+    static boolean inferno(Player p){return p.getAttributeValue(Party.INFERNO)>0;}
+    static int duration(Player p){return inferno(p)?180:44;}
+    static int charge(Player p){return inferno(p)?12:6;}
+    static double radius(Player p){return inferno(p)?3.5:.72;}
+    static int reach(Player p){return inferno(p)?64:38;}
+
+    static void beam(ServerPlayer p){
+        boolean heavy=inferno(p);
+        var eye=p.getEyePosition();var end=p.pick(reach(p),1,false).getLocation();
+        Vec3 dir=p.getLookAngle();
+        double r=radius(p),length=end.distanceTo(eye);
         var world=p.serverLevel();
-        for(double t=3;t<delta.length();t+=1.2){
-            Vec3 pt=eye.add(delta.normalize().scale(t));
-            world.sendParticles(ParticleTypes.FLAME,pt.x,pt.y,pt.z,ult?3:1,r*.35,r*.35,r*.35,.006);
-        }
-        if(!hurt)return;
-        for(var v:world.getEntitiesOfClass(LivingEntity.class,new AABB(eye,end).inflate(r),e->!(e instanceof Player)&&!p.isAlliedTo(e))){
-            if(v.getBoundingBox().inflate(r).clip(eye,end).isPresent()){
-                v.hurt(p.damageSources().indirectMagic(p,p),ult?42:24);v.igniteForSeconds(6);
-            }
+        for(var v:world.getEntitiesOfClass(LivingEntity.class,new AABB(eye,end).inflate(r),
+                e->!(e instanceof Player)&&e.isAlive()&&!p.isAlliedTo(e))){
+            Vec3 center=v.getBoundingBox().getCenter();
+            double along=center.subtract(eye).dot(dir);
+            if(along<0||along>length+v.getBbWidth()*.5)continue;
+            Vec3 axis=eye.add(dir.scale(Math.min(length,along)));
+            if(v.getBoundingBox().distanceToSqr(axis)>r*r || !p.hasLineOfSight(v))continue;
+            v.hurt(p.damageSources().indirectMagic(p,p),heavy?68:24);
+            v.igniteForSeconds(heavy?12:6);
+            world.sendParticles(ParticleTypes.FLAME,center.x,center.y,center.z,heavy?16:5,.35,.6,.35,.045);
         }
     }
 }

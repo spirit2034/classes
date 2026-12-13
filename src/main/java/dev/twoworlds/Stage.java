@@ -33,9 +33,11 @@ final class Stage {
             if(Motion.of(p)==Motion.SOUL)e.setCanceled(true);
             if(Motion.of(p)==Motion.SHIFT){
                 float k=1-ease(time(p),0,11);
-                e.getPoseStack().translate(0,.24*k,0);
-                e.getPoseStack().scale(1-.14f*k,1-.28f*k,1-.14f*k);
+                e.getPoseStack().translate(0,-.12*k,0);
+                e.getPoseStack().mulPose(Axis.YP.rotationDegrees(-19*k));
             }
+            if(Motion.of(p)==Motion.FALL)e.getPoseStack().translate(0,-.52*ease(time(p),0,14),0);
+            if(Motion.of(p)==Motion.DODGE)e.getPoseStack().translate(0,-.23*envelope(time(p),10,2,5),0);
             if(Motion.of(p)==Motion.HOLD && p.getId()==(int)p.getAttributeValue(Forms.TARGET))
                 e.getPoseStack().translate(0,.36*ease(time(p),0,8),0);
         });
@@ -49,13 +51,17 @@ final class Stage {
         for(var p:MC.level.players()){
             if(p.distanceToSqr(MC.player)>48*48 || p.isInvisibleTo(MC.player))continue;
             var clip=Motion.of(p);
-            if(clip==Motion.BEAM && time(p)>5){
-                boolean first=p==MC.player&&MC.options.getCameraType().isFirstPerson();
+            boolean first=p==MC.player&&MC.options.getCameraType().isFirstPerson();
+            if(Party.ultimate(p)&&Party.role(p)==0){
+                float age=(float)(p.level().getGameTime()-(long)p.getAttributeValue(Party.STROKE))+pt;
+                if(p.getAttributeValue(Party.STROKE)>0 && age>=0 && age<7)trail(p,stack,buffers,camera,pt,age,first);
+            }
+            if(clip==Motion.BEAM){
                 Vec3 eye=p.getEyePosition(pt),dir=p.getViewVector(pt);
-                double len=p.pick(38,pt,false).getLocation().distanceTo(eye);
-                Vec3 start=eye.subtract(camera).add(dir.scale(first?.85:.4)).add(0,-.39,0);
+                double len=p.pick(Buster.reach(p),pt,false).getLocation().distanceTo(eye);
+                Vec3 start=eye.subtract(camera).add(dir.scale(first?.91:.66)).add(0,first?-.43:-.29,0);
                 Vec3 end=eye.subtract(camera).add(dir.scale(len));
-                if(len>1)ray(stack,buffers,start,end,Party.ultimate(p),time(p),first);
+                if(len>1)ray(stack,buffers,start,end,p,time(p),first);
                 continue;
             }
             if(clip==Motion.ULT){
@@ -70,11 +76,11 @@ final class Stage {
             if(soul && !Forms.enabled(p))continue;
             if(soul && p==MC.player && MC.options.getCameraType().isFirstPerson())continue;
 
-            float t=clip==Motion.HOLD?Math.min(time(p),8):clip==Motion.THROW?8+time(p):soul?time(p)*(Party.ultimate(p)?6.66f:.6667f):time(p), w=soul?envelope(t,160,19,25):envelope(t,24,6,7);
+            float t=clip==Motion.HOLD?Math.min(time(p),8):clip==Motion.THROW?8+time(p):soul?soulAge(p):time(p), w=soul?1-ease(t,134,160):envelope(t,24,6,7);
             Vec3 location=p.getPosition(pt);
             if(!soul){
                 if(MC.level.getEntity((int)p.getAttributeValue(Forms.TARGET)) instanceof Player ally)location=ally.getPosition(pt);
-                if(t<12 || !anchors.containsKey(p))anchors.put(p,location);
+                if(clip==Motion.HOLD || !anchors.containsKey(p))anchors.put(p,location);
                 location=anchors.get(p);
             }
             Vec3 origin=location.subtract(camera);
@@ -121,23 +127,86 @@ final class Stage {
         }
         if(TwoWorlds.aiming && !TwoWorlds.cancelled)arc(stack,buffers,camera,pt);
     }
-    static void ray(PoseStack stack,MultiBufferSource buffers,Vec3 start,Vec3 end,boolean ult,float t,boolean first){
+    static void vertex(VertexConsumer out,PoseStack stack,Vec3 pos,int color){
+        out.addVertex(stack.last().pose(),(float)pos.x,(float)pos.y,(float)pos.z).setColor(color);
+    }
+    static void trail(Player p,PoseStack stack,MultiBufferSource buffers,Vec3 camera,float pt,float age,boolean first){
+        var out=buffers.getBuffer(RenderType.debugQuads());
+        Vec3 forward=p.getViewVector(pt);
+        Vec3 right=Vec3.directionFromRotation(0,p.getViewYRot(pt)+90).scale(p.getMainArm()==HumanoidArm.RIGHT?1:-1);
+        Vec3 up=forward.cross(right).normalize().scale(p.getMainArm()==HumanoidArm.RIGHT?-1:1);
+        Vec3 base=p.getEyePosition(pt).subtract(camera).add(0,first?-.13:-.38,0);
+        double head=ease(age,0,4),tail=ease(age,1,7),radius=first?.71:1.28;
+        Vec3 prev=null,inner=null;
+        for(int i=0;i<=20;i++){
+            double f=i/20.,angle=(tail+(head-tail)*f-.5)*1.94;
+            Vec3 dir=forward.scale(Math.cos(angle)).subtract(right.scale(Math.sin(angle)*.83)).subtract(up.scale(Math.sin(angle)*.55));
+            Vec3 tip=base.add(dir.scale(radius)),inside=tip.add(up.scale(-Math.sin(Math.PI*f)*(first?.030:.095)));
+            if(i>0){
+                vertex(out,stack,prev,0xff530017);vertex(out,stack,tip,0xffb00825);
+                vertex(out,stack,inside,0xc4520011);vertex(out,stack,inner,0xa433000a);
+                vertex(out,stack,inner,0xa433000a);vertex(out,stack,inside,0xc4520011);
+                vertex(out,stack,tip,0xffb00825);vertex(out,stack,prev,0xff530017);
+            }
+            prev=tip;inner=inside;
+        }
+    }
+    static void ray(PoseStack stack,MultiBufferSource buffers,Vec3 start,Vec3 end,Player p,float t,boolean first){
         Vec3 axis=end.subtract(start).normalize();
         Vec3 u=axis.cross(Math.abs(axis.y)>.99?new Vec3(1,0,0):new Vec3(0,1,0)).normalize(),v=axis.cross(u);
         var out=buffers.getBuffer(RenderType.debugQuads());
-        var mat=stack.last().pose();
-        double wave=(ult?.94:.43)*envelope(t-5,ult?74:38,4,5)*(1+.06*Math.sin(t*1.8));
-        for(int layer=0;layer<3;layer++){
-            int color=new int[]{0x46ff2800,0x9aff920b,0xfffff6a1}[layer];
-            double radius=wave*(1-layer*.33);
-            for(int j=0;j<12;j++){
-                double a=t*.13+j*Math.PI/6,b=a+Math.PI/6;
-                Vec3 r=u.scale(radius*Math.cos(a)).add(v.scale(radius*Math.sin(a)));
-                Vec3 q=u.scale(radius*Math.cos(b)).add(v.scale(radius*Math.sin(b)));
-                double taper=first?.16:1;
-                for(Vec3 point:new Vec3[]{start.add(r.scale(taper)),start.add(q.scale(taper)),end.add(q),end.add(r)})
-                    out.addVertex(mat,(float)point.x,(float)point.y,(float)point.z).setColor(color);
+        int charge=Buster.charge(p),duration=Buster.duration(p);
+        double power=envelope(t-charge+2,duration-charge-2,5,7);
+        double radius=Buster.radius(p)*power*(1+.024*Math.sin(t*1.4));
+        if(t<charge+3){
+            float r=(float)(.2*ease(t,0,charge)*(1-ease(t,charge,charge+3)));
+            square(stack,buffers,start,0,0,r,0xffff7c18);
+            square(stack,buffers,start.subtract(axis.scale(.01)),0,0,r*.63f,0xfffff7af);
+        }
+        if(power<=0)return;
+        double length=end.distanceTo(start);
+        // Short flared muzzle, white core, moving compression rings and a softer edge.
+        double nozzle=Math.min(length,first?10:5);
+        boolean facing=start.dot(axis)<0 && start.cross(axis).length()<radius && -start.dot(axis)<length;
+        if(facing){
+            // Keep the caster visible when the front camera is inside the ray.
+            for(int j=0;j<6;j++){
+                double z=(t*.19+j*.65)%3.9;
+                double r=.16+z*.36;
+                tube(stack,out,u,v,start.add(axis.scale(z)),start.add(axis.scale(z+.08)),r,r+.04,0x99ff9221);
             }
+            square(stack,buffers,start,0,0,.14f,0xffffedad);
+            return;
+        }
+        Vec3 neck=start.add(axis.scale(nozzle));
+        for(int layer=0;layer<3;layer++){
+            double r=radius*(1-layer*.32)*(first?.57:1);
+            int c=layer==0?0x68ff2908:layer==1?0xcaff8310:0xfffff4a6;
+            tube(stack,out,u,v,start,neck,Math.min(r,first?.17:.21),r,c);
+            if(length>nozzle)tube(stack,out,u,v,neck,end,r,r,c);
+        }
+        for(int i=0;i<(Buster.inferno(p)?44:14);i++){
+            double z=(t*.74+i*3.19)%length,angle=i*2.4+t*.07;
+            double span=radius*(first?.66:1.11)*Math.min(1,z/nozzle);
+            if(z<1.3)continue;
+            Vec3 spark=start.add(axis.scale(z)).add(u.scale(span*Math.cos(angle))).add(v.scale(span*Math.sin(angle)));
+            square(stack,buffers,spark,0,0,first?.046f:.092f,(i&1)==0?0xffffeba3:0xffff6724);
+        }
+        for(double z=(t*1.25)%6;z<length;z+=6){
+            double r=radius*Math.min(1,z/nozzle)*(first?.61:1.02);
+            tube(stack,out,u,v,start.add(axis.scale(z)),start.add(axis.scale(z+.25)),r,r*1.04,0x92ffdb55);
+        }
+    }
+    static void tube(PoseStack stack,VertexConsumer out,Vec3 u,Vec3 v,Vec3 from,Vec3 to,double r0,double r1,int color){
+        Vec3 a=u;
+        for(int i=1;i<=16;i++){
+            double theta=i*Math.PI/8;
+            Vec3 b=u.scale(Math.cos(theta)).add(v.scale(Math.sin(theta)));
+            vertex(out,stack,from.add(a.scale(r0)),color);
+            vertex(out,stack,from.add(b.scale(r0)),color);
+            vertex(out,stack,to.add(b.scale(r1)),color);
+            vertex(out,stack,to.add(a.scale(r1)),color);
+            a=b;
         }
     }
     static void square(PoseStack stack,MultiBufferSource buffers,Vec3 origin,float x,float y,float r,int color){
@@ -200,7 +269,7 @@ final class Stage {
         }
         if(Motion.of(p)!=Motion.SOUL || !MC.options.getCameraType().isFirstPerson())return;
         var g=e.getGuiGraphics();
-        float t=time(p)*(Party.ultimate(p)?6.66f:.6667f);
+        float t=soulAge(p);
         int cx=g.guiWidth()/2,cy=g.guiHeight()/2;
         g.fill(0,0,g.guiWidth(),g.guiHeight(),(int)(110*envelope(t,160,24,26))<<24);
         heart(t,(x,y,r,c)->g.fill(cx+Math.round((x-r)*4),cy+Math.round((y-r)*4),

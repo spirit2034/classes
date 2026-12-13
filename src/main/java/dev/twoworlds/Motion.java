@@ -8,7 +8,7 @@ import net.minecraft.sounds.*;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 public enum Motion {
-    IDLE(0),CHECK(12),DEFEND(30),SLASH(25),BUSTER(40),HEAL(36),THROW(24),DODGE(10),SHIFT(20),SOUL(240),CUT(10),PARRY(8),FALL(16),ULT(60),BEAM(80),HOLD(400);
+    IDLE(0),CHECK(12),DEFEND(30),SLASH(25),BUSTER(40),HEAL(36),THROW(24),DODGE(10),SHIFT(20),SOUL(240),CUT(10),PARRY(8),FALL(16),ULT(60),BEAM(180),HOLD(400);
     public final int length;
     Motion(int length){this.length=length;}
     private static final Motion[] ALL=values();

@@ -16,6 +16,10 @@ final class BusterRenderer extends EntityRenderer<Buster> {
     public void render(Buster shot,float yaw,float pt,PoseStack pose,MultiBufferSource buffers,int light){
         var v=shot.getDeltaMovement();
         float t=shot.tickCount+pt;
+        var mc=net.minecraft.client.Minecraft.getInstance();
+        double distance=shot.getPosition(pt).distanceTo(mc.gameRenderer.getMainCamera().getPosition());
+        float visibility=Choreo.ease((float)distance,1.25f,3.6f);
+        if(visibility<=.01f)return;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotation((float)Math.atan2(v.x,v.z)));
         pose.mulPose(Axis.XP.rotation((float)-Math.atan2(v.y,v.horizontalDistance())));
@@ -25,21 +29,25 @@ final class BusterRenderer extends EntityRenderer<Buster> {
         boolean ult=(shot.style()&4)!=0;
         if(shot.style()>=8)pose.mulPose(Axis.ZP.rotationDegrees(80));
         if(mode>=2){size*=.41f;pose.mulPose(Axis.ZP.rotationDegrees(t*26));}
-        if(ult)size*=1.28f;
+        if(ult)size*=mode==1?1.04f:1.28f;
+        size*=visibility;
         pose.scale(size,size,size);
         var out=buffers.getBuffer(RenderType.debugQuads());
-        for(int j=3;j>=0;j--){
+        for(int j=distance<4?0:3;j>=0;j--){
             pose.pushPose();
             pose.translate(0,0,-j*.34);
             float scale=1-j*.13f;
             pose.scale(scale,scale,scale);
             var mat=pose.last().pose();
-            if(mode!=0){
-                int outer=mode==1?(ult?0xff110412:0xff5ecfed):mode==2?0xffff3509:0xff1fde79;
-                int core=mode==1?(ult?0xffff1239:0xffffffff):mode==2?0xffffdc40:0xffd7ffca;
+            if(mode>=2){
+                boolean fire=mode==2;
+                orb(mat,out,j,fire?0xffff5113:0xff22df89,fire?0xffffe786:0xffebffcf);
+            }else if(mode==1){
+                int outer=ult?0xff230519:0xff5ecfed;
+                int core=ult?0xffcc092c:0xffffffff;
                 blade(mat,out,.27f,outer,outer);
                 blade(mat,out,.11f,core,core);
-                if(mode>=2){pose.mulPose(Axis.ZP.rotationDegrees(90));blade(mat,out,.24f,outer,core);}
+
             }else if(j==0){
                 blade(mat,out,.24f,0xff4b105d,0xffb11bb8);
                 blade(mat,out,.17f,0xffff39b8,0xffff7bce);
@@ -48,6 +56,21 @@ final class BusterRenderer extends EntityRenderer<Buster> {
             pose.popPose();
         }
         pose.popPose();
+    }
+    static void orb(Matrix4f mat,VertexConsumer out,int tail,int edge,int core){
+        for(int i=0;i<10;i++){
+            double a=i*Math.PI/5,b=(i+1)*Math.PI/5;
+            for(int band=-2;band<2;band++){
+                double lo=band*Math.PI/4,hi=lo+Math.PI/4;
+                int color=tail==0 && (band==-2||band==1)?core:edge;
+                point(mat,out,a,lo,color);point(mat,out,b,lo,color);
+                point(mat,out,b,hi,color);point(mat,out,a,hi,color);
+            }
+        }
+    }
+    static void point(Matrix4f mat,VertexConsumer out,double a,double latitude,int color){
+        double r=.55*Math.cos(latitude);
+        out.addVertex(mat,(float)(r*Math.cos(a)),(float)(r*Math.sin(a)),(float)(.67*Math.sin(latitude))).setColor(color);
     }
     static void blade(Matrix4f mat,VertexConsumer out,float r,int dark,int bright){
         for(int i=-10;i<10;i++){
