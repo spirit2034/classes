@@ -1,8 +1,10 @@
-# Two Worlds 2.3.0 • Фурина и отряд
+# Two Worlds 2.4.0 • Фурина и отряд
 
-[Скачать мод](https://raw.githubusercontent.com/spirit2034/classes/v2.3.0/downloads/twoworlds-2.3.0.jar) · [Салон в игре, 24 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.3.0/downloads/Salon-2.3.0.mp4) · [Музыка ультимейта](#музыка) · [Анимации в игре, 16 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.1.0/downloads/Combat-2.1.0.mp4)
+[Скачать мод](https://raw.githubusercontent.com/spirit2034/classes/main/downloads/twoworlds-2.4.0.jar) · [Прибой в игре](https://github.com/spirit2034/classes/raw/main/downloads/Breaker-2.4.0.mp4) · [Салон в игре, 24 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.3.0/downloads/Salon-2.3.0.mp4) · [Музыка ультимейта](#музыка) · [Анимации в игре, 16 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.1.0/downloads/Combat-2.1.0.mp4)
 
 Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
+
+**Фурина · V — Прибой.** После замаха в 0,45 с волна идёт по прицелу до первого врага или блока в пределах 16 блоков. Радиус удара 2,6 блока, базовый урон 45% от максимального HP Фурины, перезарядка 5 с. Работает в обеих формах без призыва Салона.
 
 Перед обновлением сделайте копию мира. Замените предыдущий JAR в папке `mods`. В сетевой игре установите одну версию на сервер и все клиенты. Дополнительные моды для запуска не требуются. Сборка из исходников — `./gradlew build` или `gradlew.bat build`.
 

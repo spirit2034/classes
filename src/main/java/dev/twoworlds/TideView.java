@@ -27,6 +27,7 @@ final class TideView extends Screen {
     static void input(Player p){
         while(TwoWorlds.SHIFT.consumeClick())send(0);
         while(TwoWorlds.KEYS[0].consumeClick())send(1);
+        while(TwoWorlds.KEYS[1].consumeClick())send(3);
         while(TwoWorlds.KEYS[8].consumeClick())send(2);
         while(TwoWorlds.TREE.consumeClick())MC.setScreen(new TideView());
         for(var k:TwoWorlds.KEYS)while(k.consumeClick()){}
@@ -38,7 +39,7 @@ final class TideView extends Screen {
         boolean live=show(p);
         int energy=(int)val(p,ENERGY),t=age(p,CAST);
         String label=light(p)?"ПНЕВМА":"УСИЯ";
-        g.fill(x,y,x+88,y+40,NIGHT);g.fill(x,y,x+1,y+40,c);
+        g.fill(x,y,x+88,y+52,NIGHT);g.fill(x,y,x+1,y+52,c);
         g.fill(x+2,y,x+86,y+1,0x986994bd);
         g.drawString(font,label,x+6,y+5,c,false);
         String value=energy+"/60";
@@ -46,9 +47,10 @@ final class TideView extends Screen {
         g.fill(x+6,y+16,x+82,y+19,0xff2e4266);g.fill(x+6,y+16,x+6+energy*76/60,y+19,c);
         g.drawString(font,TwoWorlds.binding(Skills.SLASH)+" "+cd((int)(val(p,RCD)-now(p))),x+6,y+25,-1,false);
         g.drawString(font,TwoWorlds.binding(Skills.ULT)+" "+cd((int)(val(p,UCD)-now(p))),x+46,y+25,GOLD,false);
+        g.drawString(font,TwoWorlds.KEYS[1].getTranslatedKeyMessage().getString()+"  Прибой  "+cd(100-age(p,WAVE)),x+6,y+38,c,false);
         if(age(p,BLADE)<200 && val(p,HITS)>0)for(int i=0;i<val(p,HITS);i++)
             g.fill(x+3+i*14,y-5,x+14+i*14,y-3,GOLD);
-        if(t<600)g.fill(x+1,y+38,x+1+(600-t)*86/600,y+40,c);
+        if(t<600)g.fill(x+1,y+50,x+1+(600-t)*86/600,y+52,c);
         if(live){
             int m=Math.max(166,g.guiWidth()/2);
             g.fill(m-68,6,m+68,25,NIGHT);
@@ -145,6 +147,12 @@ final class TideView extends Screen {
     static Gesture gesture(Player p){
         float pt=MC.getTimer().getGameTimeDeltaPartialTick(false);
         float u=age(p,SHOW)+pt,c=age(p,CAST)+pt,b=age(p,CHANGE)+pt;
+        float wave=age(p,WAVE)+pt;
+        if(wave<20){
+            float sweep=ease(wave,6,11);
+            return new Gesture(envelope(wave,20,6,9),2.15f-.8f*sweep,.85f-1.65f*sweep,
+                -.44f+.76f*sweep,.24f*sweep,.65f+.44f*sweep,.38f);
+        }
         long step=(long)val(p,STEP);
         float t=now(p)-(step>>2)+pt;
         if(t<10&&step>0){

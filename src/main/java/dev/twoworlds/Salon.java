@@ -24,6 +24,7 @@ public final class Salon {
         SHOW=stat("show",MAX), CAST=stat("salon",MAX), CHANGE=stat("change",MAX),
         STARS=stat("salon_kills",1000000), LINK=stat("link",1), MARK=stat("mark",Integer.MAX_VALUE),
         BLADE=stat("blade",MAX), HITS=stat("infused",6), STEP=stat("dance",MAX), ARK=stat("ark",MAX);
+    static final Holder<Attribute> WAVE=stat("breaker",MAX);
     static final int[] LEVELS={0,10,25,45,70,100,140};
     static final int[] IMPACT={19,11,39};
     static final int[] PERIOD={58,24,96};
@@ -118,7 +119,12 @@ public final class Salon {
         e.setNewDamage(hit*(1+(float)bonus(p,false)));
     }
     static void drain(ServerPlayer p,float f){
-        if(!p.isCreative()&&p.getHealth()>1)p.setHealth(Math.max(1,p.getHealth()-f*p.getMaxHealth()));
+        if(p.isCreative()||p.getHealth()<=1)return;
+        p.setHealth(Math.max(1,p.getHealth()-f*p.getMaxHealth()));
+        // Sync the cost before vanilla's health packet so hurtTo sees no new hit.
+        var hp=net.minecraft.network.syncher.SynchedEntityData.DataValue.create(
+            dev.twoworlds.mixin.HealthAccess.health(),p.getHealth());
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket(p.getId(),List.of(hp)));
     }
     static void restore(ServerPlayer p,float amount){
         Skills.timer(p,"waterHeal",1);p.heal(amount);
@@ -142,13 +148,46 @@ public final class Salon {
             waterHit(p,v,amount);foam(p,v,10);
         }
     }
+    // Sweep a widening arc up to the first solid block or enemy.
+    static void breaker(ServerPlayer p){
+        Vec3 start=p.getEyePosition(),dir=p.getLookAngle();
+        Vec3 side=Vec3.directionFromRotation(0,p.getYRot()+90),up=side.cross(dir);
+        Vec3 end=p.pick(16,1,false).getLocation();
+        double range=end.distanceTo(start);
+        for(var v:p.serverLevel().getEntitiesOfClass(LivingEntity.class,
+                new AABB(start,end).inflate(.75),v->hostile(p,v))){
+            var hit=v.getBoundingBox().inflate(.65).clip(start,end);
+            if(hit.isPresent())range=Math.min(range,start.distanceTo(hit.get()));
+        }
+        var level=p.serverLevel();
+        for(double d=.8;d<range;d+=.45){
+            double width=Math.min(1.5,.12*d+.28);
+            for(int j=-2;j<=2;j++){
+                double a=j*.57;
+                Vec3 q=start.add(dir.scale(d-.32*a*a)).add(side.scale(width*Math.sin(a)))
+                    .add(up.scale(.35*Math.cos(a+d*.45)));
+                level.sendParticles(j==0?ParticleTypes.END_ROD:ParticleTypes.SPLASH,
+                    q.x,q.y,q.z,1,.025,.025,.025,.008);
+            }
+        }
+        Vec3 pos=start.add(dir.scale(range));
+        for(int j=0;j<36;j++){
+            double a=j*Math.PI/18;
+            level.sendParticles(ParticleTypes.SPLASH,pos.x+1.8*Math.cos(a),pos.y,pos.z+1.8*Math.sin(a),3,.05,.14,.05,.09);
+        }
+        Motion.sound(p,SoundEvents.PLAYER_SPLASH_HIGH_SPEED,.7f,1.18f);
+        splash(p,pos,2.6,p.getMaxHealth()*.45f);
+    }
     static void cast(ServerPlayer p,int skill){
         if(!on(p)||p.isSpectator()||!p.isAlive()||Skills.active(p,"curtain"))return;
         if(skill==2 && val(p,ENERGY)<60){
             p.displayClientMessage(Component.literal("✦  "+(int)val(p,ENERGY)+" / 60").withColor(0x72cfff),true);return;
         }
         long n=Math.max(1,now(p));
-        if(skill==0&&age(p,CHANGE)>=12){
+        if(skill==3&&age(p,WAVE)>=100){
+            set(p,WAVE,n);
+            Motion.sound(p,SoundEvents.AMETHYST_BLOCK_CHIME,.8f,1.25f);
+        }else if(skill==0&&age(p,CHANGE)>=12){
             set(p,MODE,light(p)?1:2);set(p,CHANGE,n);set(p,Forms.TARGET,0);
             Motion.sound(p,SoundEvents.AMETHYST_BLOCK_CHIME,.85f,light(p)?1.55f:.84f);
             foam(p,p,22);
@@ -177,6 +216,7 @@ public final class Salon {
     }
     static void tick(ServerPlayer p){
         if(!on(p)||p.isSpectator())return;
+        if(age(p,WAVE)==9&&p.isAlive())breaker(p);
         if(walking(p)&&p.isInWater()&&!p.isPassenger()&&!p.isSwimming()&&!p.isUnderWater()){
             var top=p.blockPosition();
             if(p.level().getFluidState(top).is(net.minecraft.tags.FluidTags.WATER)
