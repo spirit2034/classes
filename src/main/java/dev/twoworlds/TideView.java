@@ -64,7 +64,59 @@ final class TideView extends Screen {
             for(int i=0;i<tips.length;i++)g.drawString(font,tips[i],a+11,b+9+i*13,i==0?c:-1,false);
         }
     }
+    private static final String[] TITLES={"Месье Юшер","Сюрприз-Шевальмарен","Мадемуазель Крабалетта","Певица многих вод"};
+    private static final String[] ACTIONS={"Гидроатака  •  2,9 с","Гидроатака  •  1,2 с","Урон по области  •  4,8 с","Лечение  •  2 с"};
+    int focus=-1;
+    float yaw,tilt;
+    void select(int id){
+        focus=Math.floorMod(id,4);
+        yaw=0;tilt=focus==2?-.09f:0;
+    }
+    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+        if(focus<0||button!=0)return super.mouseDragged(x,y,button,dx,dy);
+        yaw+=dx*.021f;tilt=Math.clamp(tilt+(float)dy*.016f,-.78f,.78f);return true;
+    }
+    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+        if(focus<0||dy==0)return super.mouseScrolled(x,y,dx,dy);
+        select(focus+(dy<0?1:-1));return true;
+    }
+    @Override public boolean mouseClicked(double x,double y,int button){
+        if(button==0&&Math.abs(y-(height/2+78))<10&&Math.abs(x-width/2)<139){
+            if(focus<0)select(0);else focus=-1;
+            return true;
+        }
+        if(focus>=0&&button==0&&Math.abs(y-height/2)<25&&Math.abs(x-width/2)>101&&Math.abs(x-width/2)<146){
+            select(focus+(x>width/2?1:-1));return true;
+        }
+        return super.mouseClicked(x,y,button);
+    }
+    void exhibit(GuiGraphics g,int x,int y){
+        int cx=x+148,cy=y+96;
+        g.drawString(font,"0"+(focus+1)+" / 04",x+12,y+11,GOLD,false);
+        g.drawCenteredString(font,TITLES[focus],cx,y+11,0xffdeffff);
+        g.fill(x+12,y+24,x+284,y+25,0xff395d86);
+        g.drawCenteredString(font,"◀",x+22,cy-6,GOLD);
+        g.drawCenteredString(font,"▶",x+274,cy-6,GOLD);
+        g.drawCenteredString(font,ACTIONS[focus],cx,y+150,ICE);
+        g.drawCenteredString(font,"Tab  •  Созвездия",cx,y+171,GOLD);
+        g.flush();
+        PoseStack pose=g.pose();pose.pushPose();
+        float scale=switch(focus){case 1->137;case 2->98;case 3->76;default->86;};
+        double clock=(MC.level.getGameTime()%24000)+MC.getTimer().getGameTimeDeltaPartialTick(false);
+        pose.translate(cx,cy-9+(focus==2?9:0)+1.8*Math.sin(clock*.114),170);
+        pose.scale(scale,-scale,scale);
+        pose.mulPose(Axis.XP.rotation(tilt));pose.mulPose(Axis.YP.rotation(yaw+.13f*(float)Math.sin(clock*.052)));
+        var buffers=MC.renderBuffers().bufferSource();
+        var model=new PlayersOfTheTide(pose,buffers,clock,true);
+        model.perform(focus,envelope((float)(clock%60),22,9,11));
+        pose.popPose();
+        buffers.endBatch(net.minecraft.client.renderer.RenderType.debugQuads());
+    }
     public boolean keyPressed(int k,int scan,int mod){
+        if(k==org.lwjgl.glfw.GLFW.GLFW_KEY_TAB){if(focus<0)select(0);else focus=-1;return true;}
+        if(focus>=0&&(k==org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT||k==org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT)){
+            select(focus+(k==org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT?1:-1));return true;
+        }
         if(TwoWorlds.TREE.matches(k,scan)){onClose();return true;}
         return super.keyPressed(k,scan,mod);
     }
@@ -73,6 +125,7 @@ final class TideView extends Screen {
         int x=width/2-148,y=height/2-96,c=color(p);
         g.fill(0,0,width,height,0x98020a20);
         g.fill(x,y,x+296,y+192,GOLD);g.fillGradient(x+1,y+1,x+295,y+191,0xff173966,0xff071325);
+        if(focus>=0){exhibit(g,x,y);return;}
         g.drawString(font,"FURINA   /   C"+rank(p),x+14,y+12,GOLD,false);
         String n=(int)val(p,STARS)+"  ✦";
         g.drawString(font,n,x+280-font.width(n),y+12,c,false);
@@ -86,7 +139,7 @@ final class TideView extends Screen {
             String limit=""+LEVELS[i];
             g.drawString(font,limit,x+280-font.width(limit),row,col,false);
         }
-        g.drawCenteredString(font,"Побеждай врагов, чтобы открыть звёзды",width/2,y+171,c);
+        g.drawCenteredString(font,"Победы открывают звёзды   •   Tab — салон",width/2,y+171,c);
     }
     record Gesture(float w,float raise,float sweep,float tilt,float bow,float other,float roll){}
     static Gesture gesture(Player p){

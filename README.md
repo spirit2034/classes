@@ -1,6 +1,6 @@
-# Two Worlds 2.2.0 • Фурина и отряд
+# Two Worlds 2.3.0 • Фурина и отряд
 
-[Скачать мод](https://raw.githubusercontent.com/spirit2034/classes/v2.2.0/downloads/twoworlds-2.2.0.jar) · [Салон в игре, 18 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.2.0/downloads/Salon-2.2.0.mp4) · [Музыка ультимейта](#музыка) · [Анимации в игре, 16 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.1.0/downloads/Combat-2.1.0.mp4)
+[Скачать мод](https://raw.githubusercontent.com/spirit2034/classes/v2.3.0/downloads/twoworlds-2.3.0.jar) · [Салон в игре, 24 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.3.0/downloads/Salon-2.3.0.mp4) · [Музыка ультимейта](#музыка) · [Анимации в игре, 16 с без звука](https://github.com/spirit2034/classes/raw/refs/tags/v2.1.0/downloads/Combat-2.1.0.mp4)
 
 Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 
@@ -8,7 +8,11 @@ Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21
 
 ## Фурина
 
-![Фурина и участники салона в Minecraft](downloads/Salon-2.2.0.png)
+![Фурина и участники салона в Minecraft](downloads/Salon-2.3.0.png)
+
+В 2.3.0 обновлены модели и анимации всех четырёх спутников по изображениям из игры. [Посмотреть Певицу многих вод](downloads/Singer-2.3.0.png).
+
+**Галерея салона** открывается через J → Tab. Зажмите левую кнопку мыши и перетащите модель для поворота. Используйте колесо, стрелки ← и → или кнопки по краям окна для выбора спутника. Tab возвращает к созвездиям.
 
 Введите `/twoworlds furina`. Для возвращения в отряд используйте `/twoworlds kris`. Фурина пользуется инвентарём и текущим здоровьем Криса. При переходе от Ральзея или Сьюзи мод сначала безопасно возвращает вас к Крису. Смена класса заблокирована во время Решимости, ульты Криса и незавершённых действий.
 

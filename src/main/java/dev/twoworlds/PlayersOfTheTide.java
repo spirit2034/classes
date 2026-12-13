@@ -61,149 +61,296 @@ final class PlayersOfTheTide {
         push(a.x,a.y,a.z);turn(atan2(delta.x,delta.z));pitch(atan2(delta.horizontalDistance(),delta.y));
         ring(0,start,delta.length(),end,c,d,6);pop();
     }
-    void eyes(double x,double y,double z,double scale){
-        for(int side:new int[]{-1,1}){
-            push(side*x,y,z);turn(side*.24);
-            double blink=1-.92*pow(max(0,cos(t*.067)),260);
-            pose.scale((float)scale,(float)(scale*blink),(float)scale);
-            orb(0,0,0,.061,.092,.034,INK);
-            orb(0,-.021,.027,.038,.047,.014,SKY);
-            bead(-.016,.035,.029,.022,PEARL);
-            pop();
-        }
-    }
     void jewel(double x,double y,double z,double r){
         push(x,y,z);pose.scale((float)r,(float)(r*1.45),(float)(r*.6));
         ring(-1,0,0,1,DEEP,SKY,6);ring(0,1,1,0,SKY,ICE,6);
         pop();
     }
-    void conductor(double k){
-        for(int i=0;i<8;i++){
-            double a=i*PI/4;
-            push(0,-.07,0);turn(a);
-            Vec3 old=new Vec3(.125,0,0);
-            for(int j=1;j<=8;j++){
-                double u=j/8.,wave=t*.105+i*1.6-u*3.2;
-                Vec3 next=new Vec3(.125+.31*u+.056*sin(wave)*u,-.33*sin(u*2.35)+.065*cos(wave)*u+.18*k*u,.068*sin(wave)*u);
-                rod(old,next,.078-.008*(j-1),.078-.008*j,j<5?SEA:SKY,j<5?SKY:ICE);
-                if(j==4||j==6)bead(next.x,next.y-.028,next.z,.022,PEARL);
-                old=next;
-            }
-            bead(old.x,old.y,old.z,.021,GOLD);pop();
-        }
-        orb(0,.09,0,.336,.355,.31,SEA);
-        orb(0,.034,.11,.294,.23,.226,SKY);
-        eyes(.129,.052,.312,1.05);
-        ring(-.145,.282,-.105,.31,GOLD,IVORY,16);
-        for(int s:new int[]{-1,1}){
-            push(s*.1,-.14,.29);roll(s*.41);orb(0,0,0,.104,.064,.044,DEEP);pop();
-            bead(s*.296,.11,.072,.067,GOLD);jewel(s*.32,.011,.08,.04);
-        }
-        bead(0,-.139,.33,.044,IVORY);
-        // Split plume, pearl band and pendant.
-        push(0,.29,0);roll(.14);
-        orb(0,.08,0,.32,.169,.29,DEEP);
-        ring(.017,.326,.052,.328,GOLD,IVORY,16);
-        ring(.056,.326,.102,.31,SEA,VIOLET,16);
-        for(int j=0;j<10;j++)bead(.318*cos(j*TAU/10),.08,.318*sin(j*TAU/10),.018,ICE);
-        jewel(0,.114,.32,.069);
-        for(int j=0;j<3;j++){
-            push(-.07,.181,0);roll(.39+.39*j+.11*sin(t*.13));orb(0,.134,0,.052,.16-j*.017,.032,j==1?ICE:SKY);pop();
-        }
-        pop();
+    static final int ABYSS=0x041731, NAVY=0x062955, LAPIS=0x09518a, BLUE=0x167fbd,
+        FOAM=0x99eff8, AZURE=0x52bde1, GLASS=0x69d7ed, MINT=0xa3ffdd;
+
+    static int mix(int a,int b,double f){
+        double k=max(0,min(1,f));
+        int r=(int)((a>>16&255)*(1-k)+(b>>16&255)*k);
+        int g=(int)((a>>8&255)*(1-k)+(b>>8&255)*k);
+        return r<<16|g<<8|(int)((a&255)*(1-k)+(b&255)*k);
     }
-    void cheval(double k){
-        Vec3 prev=new Vec3(0,-.06,0);
-        for(int i=1;i<=20;i++){
-            double a=i*.281,r=.291-i*.011;
-            Vec3 next=new Vec3(0,-.33+r*cos(a),-r*sin(a)+.062*sin(t*.12-i*.22));
-            rod(prev,next,.102-i*.004,.098-i*.004,i%4==0?GOLD:SEA,SKY);prev=next;
+    // Each cross section describes its centre, two radii and material. The oval
+    // follows the tangent, so a twisting current can turn back on itself.
+    record Section(double x,double y,double z,double width,double depth,int color){
+        Vec3 at(){return new Vec3(x,y,z);}
+    }
+    @FunctionalInterface interface Path {Section at(double u);}
+    void sweep(int count,Path path){
+        int n=sides==6?5:8;
+        Vec3[] last=new Vec3[n],next=new Vec3[n];
+        Section prev=path.at(0),curr=prev;
+        Vec3 normal=new Vec3(0,0,1);
+        for(int i=0;i<=count;i++){
+            Section after=i==count?curr:path.at((i+1.)/count);
+            Vec3 tangent=after.at().subtract(prev.at()).normalize();
+            if(abs(tangent.dot(normal))>.995)normal=new Vec3(0,1,0);
+            Vec3 across=tangent.cross(normal).normalize();
+            normal=across.cross(tangent).normalize();
+            for(int j=0;j<n;j++){
+                double a=j*TAU/n;
+                next[j]=curr.at().add(across.scale(cos(a)*curr.width)).add(normal.scale(sin(a)*curr.depth));
+            }
+            if(i>0)for(int j=0;j<n;j++){
+                int b=(j+1)%n;
+                double light=.86+.22*sin(TAU*(j+.5)/n)+.13*cos(TAU*(j+.5)/n);
+                int lo=tint(prev.color,light),hi=tint(curr.color,light);
+                point(last[j],lo);point(next[j],hi);point(next[b],hi);point(last[b],lo);
+            }
+            Vec3[] tmp=last;last=next;next=tmp;prev=curr;curr=after;
         }
-        bead(prev.x,prev.y,prev.z,.03,ICE);
-        orb(0,.045,.008,.175,.262,.208,SEA);
-        orb(0,.046,.11,.126,.207,.137,ICE);
-        for(int j=0;j<3;j++)orb(0,-.052+.076*j,.233,.079,.012,.014,GOLD);
-        for(int s:new int[]{-1,1}){
-            push(.118*s,.14,.02);turn(s*(.42+.19*sin(t*.54)));
-            for(int i=0;i<4;i++){
-                push(0,0,0);roll(-s*(.53+i*.35));
-                orb(0,.133,0,.042,.20-i*.022,.024,i%2==0?SKY:ICE);
-                bead(0,.331-i*.022,0,.016,GOLD);pop();
+    }
+    void point(Vec3 p,int color){v(p.x,p.y,p.z,color);}
+    // A fluted surface of revolution, with aligned vertices at the hem.
+    void flutes(int n,int folds,double y0,double r0,double wave0,int c0,double y1,double r1,double wave1,int c1,double flare){
+        for(int i=0;i<n;i++){
+            double a=TAU*i/n,b=TAU*(i+1)/n;
+            double f=cos(a*folds),g=cos(b*folds);
+            double k=.95+.11*cos(a-1.8)+.085*cos((a+b)*folds*.5);
+            int lo=tint(c0,k),hi=tint(c1,k);
+            double x=cos(a)*(1+flare*f),z=sin(a)*(1+flare*f);
+            double xx=cos(b)*(1+flare*g),zz=sin(b)*(1+flare*g);
+            v(x*r0,y0+wave0*f,z*r0,lo);v(x*r1,y1+wave1*f,z*r1,hi);
+            v(xx*r1,y1+wave1*g,zz*r1,hi);v(xx*r0,y0+wave0*g,zz*r0,lo);
+        }
+    }
+    void star(double x,double y,double z,double size,int col){
+        push(x,y,z);
+        for(int i=0;i<4;i++){
+            roll(PI*.5);
+            rod(Vec3.ZERO,new Vec3(0,size,0),.36*size,0,col,PEARL);
+        }
+        bead(0,0,0,size*.31,PEARL);pop();
+    }
+    void conductor(double k){
+        double flutter=sin(t*.119);
+        // The tails fan out ahead of the bow, then settle with a delay.
+        for(int i=0;i<5;i++){
+            double a=i*TAU/5+.32;
+            push(0,-.09,0);turn(a);
+            double wave=sin(t*.125+i);
+            sweep(12,u->{
+                double r=.071+(.49+wave*.048+.13*k)*pow(u,1.28);
+                double w=.022+.119*pow(sin(PI*pow(u,1.62)),.66);
+                return new Section(.056*sin(t*.104-3*u+a)*u,-u*(.48+.043*wave)+.11*k*u,r,
+                    w*(1-pow(u,17)),.026*(1-pow(u,10)),mix(LAPIS,FOAM,pow(u,1.64)));
+            });
+            for(int j=0;j<3;j++){
+                double u=.65+.073*j,r=.071+(.49+wave*.048+.13*k)*pow(u,1.28);
+                bead(.056*sin(t*.104-3*u+a)*u+.054,-u*(.48+.043*wave)+.11*k*u+.013,r+.033,.017-j*.003,FOAM);
             }
             pop();
         }
-        push(0,.16,0);pitch(.13*sin(t*.123)-.34*k);
-        orb(0,.12,-.04,.147,.209,.148,SEA);
-        for(int j=0;j<4;j++){
-            push(0,.18+j*.074,-.132);pitch(-.93+.16*j);
-            orb(0,.1,0,.03,.136,.049,j%2==0?VIOLET:SKY);pop();
+        ring(-.415,.012,-.35,.093,NAVY,LAPIS,12);
+        ring(-.35,.093,-.125,.063,LAPIS,GLASS,12);
+        for(int i=0;i<4;i++)ring(-.36+i*.048,.097-i*.006,-.35+i*.048,.097-i*.006,BLUE,AZURE,12);
+        push(0,-.061,0);pitch(-.13+.07*flutter-.15*k);
+        orb(0,.1,0,.229,.192,.209,BLUE);
+        for(int s:new int[]{-1,1}){
+            push(.131*s,.082,.174);turn(s*.46);
+            orb(0,0,0,.047,.06,.019,ABYSS);
+            orb(0,-.004,.013,.033,.04,.011,0x4cdbb3);
+            bead(.005,.01,.023,.012,PEARL);pop();
+            push(.055*s,-.055,.15);roll(s*.35);orb(0,0,0,.081,.043,.041,FOAM);pop();
         }
-        orb(0,.275,.056,.207,.195,.211,SKY);
-        eyes(.122,.292,.211,.77);
-        rod(new Vec3(0,.235,.19),new Vec3(0,.184,.392),.088,.056,SKY,ICE);
-        orb(0,.184,.39,.074,.069,.024,GOLD);orb(0,.186,.408,.045,.041,.014,DEEP);
-        ring(.394,.172,.424,.179,GOLD,IVORY,12);
-        for(int i=0;i<6;i++){
-            double a=i*PI/3;
-            rod(new Vec3(.155*cos(a),.418,.155*sin(a)),new Vec3(.19*cos(a),.53,.19*sin(a)),.046,0,GOLD,IVORY);
+        bead(0,-.057,.19,.038,GLASS);
+        // A curled pale tentacle carrying a spiral seal.
+        double bend=.065*flutter+.19*k;
+        sweep(13,u->new Section(-.127-.42*u,-.034-.066*sin(PI*u)+u*bend,.082+u*.21,
+            .046+.052*u,.043+.049*u,mix(AZURE,FOAM,u)));
+        push(-.553,bend-.033,.302);turn(-.39);orb(0,0,0,.108,.114,.054,0xffdded);
+        sweep(22,u->new Section(.089*u*cos(11*u),.089*u*sin(11*u),.053-.018*u,.009,.009,0xe4aacb));pop();
+        sweep(10,u->new Section(.175+.101*sin(u*PI),.09-.19*u,.051+.134*u,.032*(1-u*.8),.033*(1-u*.8),AZURE));
+        // Slanted, flared silk top hat with a raised wave brim.
+        push(0,.155,0);roll(.55+.056*flutter-.16*k);pitch(.16+.21*k);
+        flutes(32,2,-.019,.204,.004,ABYSS,-.026,.358,.066,NAVY,0);
+        flutes(32,2,-.026,.358,.066,LAPIS,-.003,.36,.066,AZURE,0);
+        flutes(32,2,-.003,.36,.066,NAVY,.012,.201,.005,ABYSS,0);
+        ring(0,.213,.104,.217,LAPIS,BLUE,24);
+        ring(.098,.221,.112,.223,GLASS,AZURE,24);
+        ring(.109,.214,.216,.215,LAPIS,NAVY,24);
+        ring(.216,.215,.448,.277,NAVY,ABYSS,24);
+        ring(.448,.277,.472,.25,ABYSS,NAVY,24);
+        ring(.472,.25,.48,0,NAVY,LAPIS,24);
+        for(int i=0;i<4;i++){
+            push(0,0,0);turn(i*PI/2+.54);
+            sweep(18,u->{
+                double h=.182+.24*u+.034*sin(PI*2*u);
+                double r=.225+.063*max(0,(h-.216)/.232);
+                double a=.4*sin(u*PI*2);
+                return new Section(sin(a)*r,h,cos(a)*r,.015,.009,0x116598);
+            });
+            bead(0,.152,.221,.019,AZURE);pop();
         }
-        jewel(0,.451,.18,.045);pop();
+        star(.033,.072,.224,.097,GLASS);
+        pop();pop();
+    }
+    void cheval(double k){
+        double beat=sin(t*.18);
+        orb(0,-.2,0,.119,.142,.126,BLUE);
+        orb(0,-.194,.046,.089,.122,.1,GLASS);
+        sweep(7,u->new Section(.015*sin(t*.137)*u,-.282-.132*u,.038*sin(u*PI),.048*(1-u),.049*(1-u),NAVY));
+        for(int s:new int[]{-1,1}){
+            push(0,-.071,0);turn(s*(.23+.24*beat));
+            // Pointed blue cape with an upswept hem.
+            sweep(10,u->new Section(s*(.051+.274*u),-.137*sin(PI*u*.88)+.064*k*u,.004-.026*u,
+                (.041+.062*sin(PI*u))*(1-u*u),.024*(1-u*u),mix(NAVY,BLUE,u)));
+            sweep(9,u->new Section(s*(.136+.176*u),-.179+.137*u*u+.046*k*u,.026-.026*u,
+                .013*(1-u),.008,AZURE));
+            pop();
+        }
+        orb(0,-.081,0,.167,.046,.165,NAVY);
+        jewel(0,-.124,.164,.058);bead(0,-.114,.197,.031,MINT);
+        push(0,.088,0);pitch(.061*beat+.17*k);roll(.056*sin(t*.13));
+        orb(0,.011,0,.229,.227,.207,GLASS);
+        orb(0,-.054,.038,.181,.151,.187,0x7cddec);
+        for(int s:new int[]{-1,1}){
+            push(s*.197,-.015,-.005);turn(s*(.37+.32*sin(t*.55)));
+            for(int j=0;j<2;j++){
+                push(0,-.042*j,0);roll(s*(-.92-j*.38));
+                orb(0,.082,0,.048,.128-j*.036,.026,j==0?BLUE:GLASS);pop();
+            }
+            pop();
+            push(s*.133,-.085,.165);turn(s*.59);roll(s*.55);
+            orb(0,0,0,.045,.025,.014,ABYSS);
+            rod(new Vec3(.013*s,0,0),new Vec3(.068*s,.034,.002),.014,0,ABYSS,NAVY);
+            pop();
+        }
+        orb(0,-.112,.207,.044,.056,.038,AZURE);
+        orb(0,.059,.203,.03,.054,.009,MINT);
+        ring(.14,.182,.228,.145,AZURE,GLASS,14);
+        ring(.228,.145,.314,.091,GLASS,FOAM,14);
+        ring(.314,.091,.369,0,FOAM,PEARL,14);
+        ring(.077,.235,.135,.212,NAVY,LAPIS,20);
+        for(int s:new int[]{-1,1}){
+            push(.098*s,.167,.17);roll(s*.21);
+            orb(0,0,0,.112,.079,.054,LAPIS);
+            orb(.002*s,.018,.041,.095,.021,.015,BLUE);pop();
+        }
+        bead(0,.167,.23,.049,AZURE);bead(-.016,.186,.269,.014,PEARL);
+        pop();
     }
     void duchess(double k){
+        double wave=sin(t*.11);
         for(int s:new int[]{-1,1}){
             for(int i=0;i<4;i++){
-                double z=.12-i*.115,wiggle=.048*sin(t*.19+i*1.7+s);
-                Vec3 knee=new Vec3(s*(.46+.071*sin(i)),.014+wiggle,z*1.5);
-                rod(new Vec3(.22*s,-.076,z),knee,.06,.042,DEEP,SEA);
-                bead(knee.x,knee.y,knee.z,.044,GOLD);
-                rod(knee,new Vec3(knee.x+s*.09,-.217+wiggle,z*2),.044,.009,SKY,ICE);
+                double z=.151-i*.119,span=.489+.084*sin(i*1.6);
+                double lift=.049*sin(t*.22+i*1.72+s);
+                sweep(9,u->new Section(s*(.196+span*sin(u*1.95)*.66),-.1-.299*u*u+lift*u,z*(1+u),
+                    (.085+.03*sin(u*PI))*(1-u*u),.067*(1-u*u),mix(GLASS,ABYSS,pow(u,2))));
             }
-            push(s*.26,0,.14);roll(s*(.29+.75*k+.066*sin(t*.16+s)));
-            rod(Vec3.ZERO,new Vec3(.28*s,.03,.19),.062,.091,SEA,SKY);
-            push(.28*s,.03,.19);turn(-s*.38);
-            orb(0,0,0,.157,.14,.135,SEA);
-            for(int j:new int[]{1,-1}){
-                push(0,j*.05,.04);pitch(-j*(.29+.6*k));
-                orb(0,0,.116,.099,.069,.183,j==1?SKY:ICE);
-                bead(0,0,.27,.032,GOLD);pop();
+            push(s*.253,-.13,.204);roll(s*(.153+.071*wave-.43*k));turn(s*.23);
+            rod(Vec3.ZERO,new Vec3(.135*s,-.1,.19),.069,.092,GLASS,BLUE);
+            push(.135*s,-.1,.186);turn(-s*.34);
+            orb(0,0,0,.124,.102,.157,BLUE);
+            for(int j:new int[]{-1,1}){
+                push(j*.05,0,.035);turn(j*(.24+.54*k+.05*wave));
+                sweep(10,u->new Section(-j*.051*u*u,-.123*u*u,.23*u,
+                    (.053+.02*sin(u*PI))*(1-u*u),.074*(1-u*u),u<.53?mix(AZURE,FOAM,u*1.85):mix(NAVY,ABYSS,u)));
+                pop();
             }
             pop();pop();
         }
-        orb(0,-.011,0,.408,.222,.331,SEA);
-        orb(0,-.051,.19,.299,.167,.171,SKY);eyes(.127,-.019,.34,.9);
-        push(0,.098,0);pose.scale(1,.91f,.85f);
-        ring(0,.391,.032,.401,GOLD,IVORY,18);ring(.032,.4,.151,.23,DEEP,VIOLET,18);
-        ring(.151,.23,.18,0,VIOLET,SKY,18);pop();
-        for(int i=-3;i<=3;i++){
-            push(0,.175,-.095);roll(i*.339);
-            double h=.181-abs(i)*.018;
-            orb(0,h,0,.076,h,.041,i%2==0?VIOLET:SEA);
-            bead(0,2*h,0,.031,i%2==0?PEARL:GOLD);pop();
+        orb(0,-.127,0,.409,.134,.351,GLASS);
+        // Each bell panel has its own curved lower border and inlaid teardrop.
+        push(0,-.004+.026*wave-.06*k,0);roll(.045*sin(t*.087));pitch(.037*wave-.082*k);
+        int n=sides==6?32:64;
+        flutes(n,8,-.058,.532,.033,NAVY,-.032,.563,.045,BLUE,.026);
+        flutes(n,8,-.032,.563,.045,BLUE,.041,.536,.083,GLASS,.026);
+        flutes(n,8,.041,.536,.083,ABYSS,.059,.531,.083,NAVY,.026);
+        flutes(n,8,.059,.531,.083,AZURE,.195,.461,.042,0x368dc8,.026);
+        flutes(n,8,.195,.461,.042,0x368dc8,.353,.38,.016,LAPIS,.026);
+        flutes(n,8,.353,.38,.016,LAPIS,.457,.242,.005,ABYSS,.026);
+        flutes(n,8,.457,.242,.005,ABYSS,.506,0,0,NAVY,.026);
+        for(int i=0;i<8;i++){
+            push(0,0,0);turn(i*PI/4);
+            push(0,.19,.498);pitch(-.72);orb(0,0,0,.029,.069,.012,ABYSS);pop();
+            bead(.086,.114,.504,.016,GLASS);
+            turn(PI/8);orb(0,.287,.409,.028,.033,.021,LAPIS);
+            pop();
         }
-        orb(0,.227,.053,.161,.135,.129,PEARL);
-        jewel(0,.146,.32,.064);
+        // Ruffled bonnet, centre pearl and two sweeping leaves.
+        push(0,.466,0);roll(-.157+.057*wave);
+        flutes(36,6,0,.323,.035,BLUE,.024,.325,.035,FOAM,.05);
+        flutes(36,6,.024,.325,.035,FOAM,.083,.191,.016,AZURE,.05);
+        flutes(36,6,.083,.191,.016,AZURE,.109,0,0,BLUE,.05);
+        for(int s:new int[]{-1,1}){
+            push(0,.063,.041);roll(s*.34);
+            orb(.116*s,0,0,.133,.052,.082,s<0?NAVY:GLASS);pop();
+        }
+        bead(0,.108,.056,.056,AZURE);pop();pop();
+        for(int s:new int[]{-1,1}){
+            push(s*.101,-.097,.485);roll(-s*.21);orb(0,0,0,.052,.089,.054,FOAM);
+            orb(0,.014,.041,.05,.017,.016,LAPIS);bead(.011,.017,.058,.009,PEARL);pop();
+        }
     }
     void cantor(double k){
-        double pulse=.047*sin(t*.12)+.065*k;
-        for(int i=0;i<9;i++){
-            push(0,0,0);turn(i*TAU/9);Vec3 old=new Vec3(.19,0,0);
-            for(int j=1;j<=12;j++){
-                double u=j/12.,a=t*.106-i-u*4;
-                Vec3 next=new Vec3(.19+u*(.083+.076*sin(a)+pulse),-u*(.61+.12*sin(i*4)),.087*u*cos(a));
-                rod(old,next,.049-.003*j,.046-.003*j,j<6?SKY:ICE,j<6?ICE:PEARL);old=next;
+        double pulse=sin(t*.109);
+        // Two currents meet at the waist and unravel into independent ribbons.
+        for(int s:new int[]{-1,1}){
+            push(0,0,0);turn(s*(.19+.12*pulse));
+            sweep(17,u->{
+                double w=.122*pow(sin(PI*u),.7);
+                return new Section(s*(.213+.064*k)*sin(PI*u)+.032*sin(2*PI*u),-.287+.611*u,
+                    .079*s*cos(PI*u),w,w*.68,mix(0x28cfee,FOAM,u));
+            });
+            sweep(16,u->new Section(s*(.255+.054*k)*sin(PI*u),-.243+.529*u,.078*s*cos(PI*u)+.024,
+                .023*sin(PI*u),.021*sin(PI*u),mix(ICE,PEARL,u)));
+            for(int i=0;i<2;i++){
+                double offset=i*.91;
+                sweep(18,u->new Section(s*(.142*sin(PI*u)+.078*u*sin(6*u+t*.107+offset))+.157*u,
+                    -.261-u*(.45-.23*offset)+.043*sin(t*.165)*u,
+                    .132*s*sin(4*u+offset)+.03*u,.056*(1-u*u),.027*(1-u*u),mix(GLASS,ICE,u)));
             }
-            bead(old.x,old.y,old.z,.024,i%2==0?GOLD:ICE);pop();
+            pop();
         }
-        orb(0,.016,0,.248,.283,.24,ICE);eyes(.104,-.01,.218,.87);
-        ring(.107,.42+pulse,.209,.345+pulse,SKY,ICE,20);
-        ring(.209,.345+pulse,.35,.215,ICE,PEARL,20);ring(.35,.215,.41,0,PEARL,IVORY,20);
-        for(int i=0;i<12;i++){
-            push(0,.113,0);turn(i*TAU/12);
-            orb(0,0,.369+pulse,.107,.068,.066,i%2==0?PEARL:SKY);
-            bead(0,0,.428+pulse,.022,GOLD);pop();
+        sweep(16,u->new Section(.05*sin(PI*2*u),-.288+.573*u,-.044,
+            .175*pow(sin(u*PI),.86),.109*sin(u*PI),mix(0x38c5fd,FOAM,u)));
+        sweep(12,u->new Section(-.014+.19*sin(PI*u),-.257+.46*u,.087,
+            .047*sin(PI*u),.035*sin(PI*u),mix(FOAM,GLASS,u)));
+        orb(0,.116,0,.131,.21,.132,0x43cefc);
+        bead(0,.193,.135,.089,0x524acc);
+        star(-.02,.221,.211,.038,PEARL);
+        push(0,.39,0);roll(.094*pulse);pitch(.087+.22*k);
+        orb(0,0,0,.145,.167,.14,AZURE);
+        orb(0,-.04,.048,.117,.091,.114,BLUE);
+        orb(0,.057,.018,.162,.104,.144,FOAM);
+        for(int s:new int[]{-1,1}){
+            push(.059*s,.118,0);roll(-s*.428);
+            ring(0,.061,.162,.024,PEARL,ICE,9);ring(.162,.024,.239,0,ICE,PEARL,9);pop();
+            jewel(s*.091,.18,.06,.042);
+            sweep(21,u->new Section(s*(.133+.133*sin(u*PI*1.56)),.073+.109*cos(PI*2*u),-.031-.119*u,
+                .022*(1-u),.02*(1-u),FOAM));
         }
-        push(0,.538,0);pitch(.22);ring(0,.29,.029,.291,GOLD,IVORY,22);pop();
-        jewel(0,.513,0,.088);jewel(0,-.241,.213,.055);
+        star(0,.238,0,.086,PEARL);pop();
+        for(int j=0;j<14;j++){
+            double phase=(t*.016+j*.271)%1,a=j*2.4+t*.041,r=.37+.16*phase;
+            double x=r*cos(a),z=r*sin(a),y=phase*1.35-.56;
+            double size=.031*sin(PI*phase)*(1+k*.38);
+            bead(x,y,z,size,AZURE);bead(x-.008,y+.011,z+.013,size*.45,PEARL);
+        }
+    }
+    void caustics(double k){
+        // Water-light caustics below the singer.
+        push(0,.031,0);
+        for(int j=0;j<3;j++){
+            double r=.19+.31*((t*.022+j/3.)%1);
+            ring(.001,r,.003,r+.009+.008*k,BLUE,ICE,28);
+        }
+        pop();
+    }
+    void perform(int id,double hit){
+        switch(id){
+            case 0->conductor(hit);
+            case 1->cheval(hit);
+            case 2->duchess(hit);
+            default->cantor(hit);
+        }
     }
     static void render(Player p,PoseStack stack,MultiBufferSource buffers,Vec3 camera,float pt,boolean first){
         if(!p.isAlive()||p.isSpectator())return;
@@ -245,7 +392,7 @@ final class PlayersOfTheTide {
             if(first){
                 // Keep the three silhouettes on the margins of the view, away from the reticle.
                 double offset=id==1?1.93:id==3?1.74:id==2?-1.87:-1.58;
-                double y=id==0?.48:id==2?-.32:-.07;
+                double y=id==0?.54:id==2?-.39:-.07;
                 Vec3 right=Vec3.directionFromRotation(0,p.getViewYRot(pt)+90);
                 Vec3 view=p.getViewVector(pt),up=right.cross(view);
                 at=view.scale(2.17).add(right.scale(offset)).add(up.scale(y+.076*sin(clock*.11+id)));
@@ -272,11 +419,16 @@ final class PlayersOfTheTide {
                 at=at.add(facing.normalize().scale(.19*hit));
             }else if(id==3)hit=envelope((age%40)+1,30,15,14);
             if(first&&at.length()<.65)continue;
-            m.push(at.x,at.y-.39*(1-size),at.z);m.turn(atan2(facing.x,facing.z)+.31*sin(clock*.062+id)+2.2*(1-size));
-            m.pitch(.065*sin(clock*.09+id)-.23*hit);
+            m.push(at.x,at.y-.39*(1-size),at.z);m.turn(atan2(facing.x,facing.z)+.2*sin(clock*.062+id)+2.2*(1-size/(first?.59:1)));
+            m.pitch(.054*sin(clock*.09+id)-.23*hit-(id==2?.082:0));
             stack.scale((float)size,(float)size,(float)size);
-            switch(id){case 0->m.conductor(hit);case 1->m.cheval(hit);case 2->m.duchess(hit);default->m.cantor(hit);}
+            m.perform(id,hit);
             m.pop();
+            if(id==3&&!first){
+                m.push(at.x,center.y,at.z);
+                m.caustics(hit);
+                m.pop();
+            }
         }
     }
     void stage(Vec3 center,float show,float change,float cast,boolean light){
